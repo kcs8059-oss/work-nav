@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>업무 내비게이션</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--line:#e2e5ea;--text:#1f2328;--sub:#5f6773;--main:#1f5fbf;--mainL:#e8f0fc;--warn:#b25e00;--warnL:#fff4e5;--ok:#1a7f45;--okL:#e6f5ec;--bad:#b42318;--badL:#fdecea}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0}
+.tabs{display:flex;gap:4px}
+.tab{border:1px solid var(--line);background:#fff;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:15px}
+.tab.on{background:var(--main);color:#fff;border-color:var(--main)}
+.status{margin-left:auto;font-size:13px;color:var(--sub);display:flex;gap:8px;align-items:center}
+.status button{font-size:12px}
+main{max-width:1000px;margin:0 auto;padding:20px}
+.banner{background:var(--warnL);color:var(--warn);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.search{display:flex;gap:8px;margin-bottom:10px}
+.search input{flex:1;font-size:18px;padding:12px 14px;border:2px solid var(--main);border-radius:10px;outline:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+.chip.on{background:var(--mainL);border-color:var(--main);color:var(--main)}
+h2{font-size:15px;color:var(--sub);margin:18px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.card .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card .name{font-size:17px;font-weight:700}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;background:#eef0f3;color:var(--sub)}
+.tag.ok{background:var(--okL);color:var(--ok)}.tag.bad{background:var(--badL);color:var(--bad)}.tag.warn{background:var(--warnL);color:var(--warn)}
+.grid{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;margin-top:10px;font-size:14px}
+.grid .k{color:var(--sub)}
+.tel{font-size:20px;font-weight:700;color:var(--main);text-decoration:none}
+.script{background:var(--mainL);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:14px;display:flex;gap:10px;align-items:flex-start}
+.script div{flex:1;line-height:1.5}
+.note{color:var(--warn);font-size:13px;margin-top:8px}
+button.s{border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px;white-space:nowrap}
+button.s:hover{border-color:var(--main);color:var(--main)}
+button.p{border:0;background:var(--main);color:#fff;border-radius:8px;padding:9px 16px;cursor:pointer;font-size:14px}
+.empty{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:16px;color:var(--sub)}
+.other{border-left:4px solid var(--warn)}
+.two{display:grid;grid-template-columns:260px 1fr;gap:16px}
+.list{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;align-self:start}
+.list .grp{font-size:12px;color:var(--sub);padding:8px 8px 4px}
+.list .it{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px}
+.list .it:hover{background:#f0f2f5}.list .it.on{background:var(--mainL);color:var(--main);font-weight:600}
+.q{margin:10px 0}
+.q label{display:block;font-size:14px;color:var(--sub);margin-bottom:6px}
+.q input{font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:220px}
+.steps{list-style:none;padding:0;margin:8px 0}
+.steps li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #f0f1f3}
+.steps input{margin-top:3px;width:18px;height:18px}
+.steps li.done span{color:#9aa1ab;text-decoration:line-through}
+.sec{margin-top:14px}.sec b{display:block;font-size:14px;margin-bottom:4px}
+.sec ul{margin:0;padding-left:20px;line-height:1.7;font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:10}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:12px;padding:20px;width:min(440px,92vw)}
+.modal input{width:100%;font-size:15px;padding:9px;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:8px;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+@media print{header,.search,.chips,.list,.noprint,.banner{display:none!important}.two{display:block}body{background:#fff}.card{border:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧭 업무 내비게이션</h1>
+  <div class="tabs">
+    <button class="tab on" data-tab="A">민원 응대</button>
+    <button class="tab" data-tab="B" style="display:none">행정업무 가이드</button><!-- 행정업무 가이드: 검수 후 style="display:none" 지우면 다시 보임 -->
+  </div>
+  <div class="status"><span id="srcLabel"></span><button class="s" onclick="reload(true)">새로고침</button><button class="s" onclick="openSettings()">설정</button></div>
+</header>
+
+<main>
+  <div id="banner"></div>
+
+  <!-- A. 민원 응대 -->
+  <section id="tabA">
+    <div class="search">
+      <input id="q" placeholder="문의 키워드를 입력해 주세요 (예: 가게 월세, 대출, 수출 물류비)" autocomplete="off">
+    </div>
+    <div class="chips" id="cats"></div>
+    <div id="resA"></div>
+  </section>
+
+  <!-- B. 행정업무 -->
+  <section id="tabB" style="display:none">
+    <div class="banner">⚠ 이 탭의 내용은 <b>경영지원팀 검수 전 초안</b>입니다. 실제 처리 전에는 기관 내부 규정(계약사무·회계 규정)과 담당 부서 안내를 꼭 확인해 주세요.</div>
+    <div class="two">
+      <div class="list" id="taskList"></div>
+      <div id="resB"><div class="empty">왼쪽에서 업무를 선택해 주세요.</div></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="settings"><div class="box">
+  <h3 style="margin-top:0">설정</h3>
+  <div style="font-size:14px;color:var(--sub)">기관 접속 코드는 PC마다 한 번만 입력하시면 됩니다.</div>
+  <input id="setKey" placeholder="기관 접속 코드">
+  <div style="font-size:13px;color:var(--sub);margin-top:8px">관리자용: 구글 시트가 비어 있을 때 기본 데이터를 시트에 넣습니다. (이미 내용이 있는 시트는 건드리지 않습니다)</div>
+  <div style="display:flex;gap:8px;justify-content:space-between;margin-top:14px">
+    <button class="s" onclick="seedSheet()">기본 데이터 시트에 넣기</button>
+    <div style="display:flex;gap:8px"><button class="s" onclick="closeSettings()">닫기</button><button class="p" onclick="saveSettings()">저장</button></div>
+  </div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 배포 설정 ============
+   Apps Script 웹 앱 URL을 아래에 붙여넣어 주세요. 비워두면 내장 기본 데이터로 동작합니다(미리보기용). */
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxZaYrYHx38FSTU7ioNt_4AGk4VzIwHA1bzHUgX6gmGr0Kc2qI0gYzVcW7ssuMnvN3e/exec';
+const LINK_SOLE = 'https://kcs8059-oss.github.io/Sole-contract/';
+const MAIN_TEL = '052-283-7171 / 7279';
+const EMAIL_DOMAIN = '@ubpi.or.kr'; // 이메일 도메인 (확인 필요)
+const TEL_PREFIX = '052-283-';
+
+/* ============ 기본(시드) 데이터 ============ 시트 첫 줄 = 아래 키 이름 */
+const H = {
+  사업:['사업명','분류','검색어','담당팀','담당자','내선','이메일','대체담당자','대체내선','접수상태','접수기간','응대멘트','비고','확인필요'],
+  타기관:['문의유형','검색어','기관','연락처','누리집','안내멘트'],
+  팀:['팀명','상위부서','대표내선','팀장','비고'],
+  직원:['이름','부서','팀','직위','내선','이메일ID','비고'],
+  행정업무:['업무','분류','구분','금액이상','금액이하','단계','필요서류','주의사항','근거','관련링크','검수상태']
+};
+function P(사업명,분류,담당팀,내선,검색어,비고='',확인필요=''){return {사업명,분류,검색어,담당팀,담당자:'',내선,이메일:'',대체담당자:'',대체내선:'',접수상태:'',접수기간:'',응대멘트:'',비고,확인필요}}
+const 부서만='팀명이 부서명으로만 표기됨 — 담당팀 확인 필요';
+const SEED = {사업:[],타기관:[],팀:[],직원:[],
+행정업무:[
+{업무:'물품 구매·용역 계약',분류:'계약',구분:'물품',금액이상:'0',금액이하:'20000000',
+ 단계:'구매 필요성·추정가격 산정 후 기안(예산 과목 확인)\n수의계약 사유 검토(지방계약법 시행령 제25조) 및 수의계약 총량 확인\n견적서 징구 — 추정가격 2천만 원 이하는 1인 견적 가능\n계약 상대자 자격 확인(사업자등록, 결격·배제 사유)\n계약 체결(계약서 또는 청구서 등) 및 수의계약 내역 공개\n납품 후 검수(검수조서)\n대금 지급(지출결의, 세금계산서)',
+ 필요서류:'기안문\n견적서\n사업자등록증 사본\n계약서(또는 청구서)\n검수조서\n세금계산서',
+ 주의사항:'같은 목적의 물품을 쪼개서 금액 기준을 피하는 분할계약 금지\n여성·장애인·사회적기업 등은 5천만 원 이하까지 1인 견적 가능(해당 증빙 확인)\n수의계약 총량 관리 대상인지 확인',
+ 근거:'지방계약법 시행령 제25조(수의계약 사유), 제30조(견적 방법) / 기관 계약사무 규정',관련링크:LINK_SOLE,검수상태:'초안(검수 전)'},
+{업무:'물품 구매·용역 계약',분류:'계약',구분:'물품',금액이상:'20000001',금액이하:'',
+ 단계:'구매 필요성·추정가격 산정 후 기안\n계약 방법 결정 — 수의계약이면 2인 이상 견적(지정정보처리장치 전자공개), 아니면 입찰\n견적 제출 안내 공고\n견적서 평가·계약 상대자 결정\n계약 체결 및 계약보증금 확인\n납품 후 검수\n대금 지급',
+ 필요서류:'기안문\n견적 공고문\n견적서·가격 평가 자료\n계약서\n계약보증서\n검수조서\n세금계산서',
+ 주의사항:'1인 견적 예외(여성·장애인기업 등 5천만 원 이하) 해당 여부 먼저 확인\n입찰 대상 금액이면 경영지원팀과 사전 협의',
+ 근거:'지방계약법 시행령 제30조 / 기관 계약사무 규정',관련링크:LINK_SOLE,검수상태:'초안(검수 전)'},
+{업무:'물품 구매·용역 계약',분류:'계약',구분:'용역',금액이상:'0',금액이하:'20000000',
+ 단계:'과업 범위·추정가격 산정 후 기안\n수의계약 사유 검토 및 수의계약 총량 확인\n견적서 징구 — 추정가격 2천만 원 이하는 1인 견적 가능\n계약 상대자 자격 확인\n계약 체결 및 수의계약 내역 공개\n용역 완료 후 결과물 검수\n대금 지급',
+ 필요서류:'기안문(과업지시서)\n견적서\n사업자등록증 사본\n계약서\n검수조서·결과보고서\n세금계산서',
+ 주의사항:'과업지시서에 산출물·기한 명시\n분할계약 금지\n수의계약 총량 관리 대상인지 확인',
+ 근거:'지방계약법 시행령 제25조, 제30조 / 기관 계약사무 규정',관련링크:LINK_SOLE,검수상태:'초안(검수 전)'},
+{업무:'물품 구매·용역 계약',분류:'계약',구분:'용역',금액이상:'20000001',금액이하:'',
+ 단계:'과업 범위·추정가격 산정 후 기안\n계약 방법 결정 — 수의계약이면 2인 이상 견적(전자공개), 아니면 입찰(협상에 의한 계약 등)\n공고\n견적·제안 평가 및 상대자 결정\n계약 체결·보증금 확인\n결과물 검수\n대금 지급',
+ 필요서류:'기안문(과업지시서)\n공고문\n평가 자료\n계약서\n계약보증서\n검수조서\n세금계산서',
+ 주의사항:'협상에 의한 계약은 평가위원회 구성 필요\n입찰 대상 금액이면 경영지원팀과 사전 협의',
+ 근거:'지방계약법 시행령 제30조, 제43조 / 기관 계약사무 규정',관련링크:'',검수상태:'초안(검수 전)'},
+{업무:'물품 구매·용역 계약',분류:'계약',구분:'공사',금액이상:'',금액이하:'',
+ 단계:'공사 범위·설계서·추정가격 산정\n공사 종류(종합·전문 등)별 수의계약 가능 금액 확인\n경영지원팀과 계약 방법 협의\n계약 체결·보증 확인\n준공 검사\n대금 지급',
+ 필요서류:'설계서·내역서\n기안문\n계약서\n보증서\n준공검사조서',
+ 주의사항:'공사는 종류별 금액 기준이 달라서 이 앱에 금액을 넣지 않았습니다 — 반드시 경영지원팀 확인',
+ 근거:'지방계약법 시행령 제25조제1항제5호 / 기관 계약사무 규정',관련링크:'',검수상태:'초안(검수 전)'},
+{업무:'일반 지출(대금 지급)',분류:'지출',구분:'',금액이상:'',금액이하:'',
+ 단계:'지출 원인행위(계약·기안) 확인\n증빙 수령(세금계산서·카드 매출전표·영수증)\n검수 또는 이행 확인\n지출결의서 작성(예산 과목·사업 확인)\n결재 후 지급\n증빙 철 정리',
+ 필요서류:'지출결의서\n세금계산서 등 적격증빙\n검수조서 또는 이행 확인 자료\n원인행위 문서(계약서·기안)',
+ 주의사항:'적격증빙이 아닌 간이영수증 처리 기준 확인\n사업비 지출은 사업별 집행 지침도 함께 확인',
+ 근거:'기관 회계 규정',관련링크:'',검수상태:'초안(검수 전)'},
+{업무:'출장·여비',분류:'여비',구분:'',금액이상:'',금액이하:'',
+ 단계:'출장 신청(목적·기간·장소) 및 결재\n출장 수행\n출장 복명서 작성\n여비 정산(교통비·숙박비·일비·식비)\n증빙 첨부 후 지급',
+ 필요서류:'출장 신청서\n복명서\n교통·숙박 영수증',
+ 주의사항:'관내·관외 기준과 정액 금액은 기관 여비 규정 확인\n관용차 이용 시 교통비 중복 지급 주의',
+ 근거:'기관 여비 규정',관련링크:'',검수상태:'초안(검수 전)'},
+{업무:'지원사업 지원금(보조금) 지급·정산',분류:'보조금',구분:'',금액이상:'',금액이하:'',
+ 단계:'공고·접수 및 선정(평가)\n선정 통보·협약 체결\n지원금 지급(증빙 확인 후)\n사업 수행 점검\n정산 보고서 접수·검토\n잔액·부정수급 환수',
+ 필요서류:'공고문\n선정 결과 문서\n협약서\n지급 증빙\n정산 보고서',
+ 주의사항:'이중 지원 여부 확인(타 기관 동일 사업)\n시 위탁사업은 시 지침과 협약 조건 우선',
+ 근거:'지방자치단체 보조금 관리에 관한 법률 / 사업별 시행 지침',관련링크:'',검수상태:'초안(검수 전)'}
+]};
+function normalizeSeed(){ // 사업 객체 -> 열 순서 보장
+  return {사업:SEED.사업,타기관:SEED.타기관,팀:SEED.팀,직원:SEED.직원,행정업무:SEED.행정업무};
+}
+
+/* ============ 데이터 로드 ============ */
+let DB = null, SRC = '';
+const LS_KEY='nav_key', LS_CACHE='nav_cache';
+function getKey(){try{return localStorage.getItem(LS_KEY)||''}catch(e){return ''}}
+async function reload(force){
+  if(!SCRIPT_URL){DB=normalizeSeed();SRC='데이터 없음';render();return;}
+  if(!force){try{const c=JSON.parse(localStorage.getItem(LS_CACHE)||'null');if(c){DB=c.data;SRC='저장된 데이터 ('+c.at+')';render();}}catch(e){}}
+  const key=getKey();
+  if(!key){if(!DB){DB=normalizeSeed();SRC='데이터 없음';render();}openSettings();return;}
+  try{
+    const r=await fetch(SCRIPT_URL+'?action=all&key='+encodeURIComponent(key));
+    const j=await r.json();
+    if(!j.ok) throw new Error(j.error||'불러오기 실패');
+    const empty=!j.data.사업||!j.data.사업.length;
+    DB=empty?normalizeSeed():j.data;
+    SRC=empty?'시트가 비어 있어 내장 기본 데이터 표시':'구글 시트 ('+new Date().toLocaleString('ko-KR')+')';
+    if(!empty){try{localStorage.setItem(LS_CACHE,JSON.stringify({data:DB,at:new Date().toLocaleString('ko-KR')}))}catch(e){}}
+    render();
+  }catch(e){
+    if(!DB){DB=normalizeSeed();SRC='데이터 없음';}
+    render();toast('시트를 불러오지 못했습니다: '+e.message);
+  }
+}
+
+/* ============ 공통 ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').toLowerCase().replace(/\s+/g,'');
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2000)}
+function copy(txt){navigator.clipboard?.writeText(txt).then(()=>toast('복사했습니다')).catch(()=>{const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast('복사했습니다')})}
+function fullTel(x){x=String(x||'').trim();if(!x)return '';if(/^\d{4}$/.test(x))return TEL_PREFIX+x;if(/^\d{3}-\d{4}$/.test(x))return '052-'+x;return x}
+function telLink(x){const f=fullTel(x);return f?`<a class="tel" href="tel:${esc(f.replace(/[^\d]/g,''))}">${esc(f)}</a>`:'<span class="tag warn">연락처 미등록</span>'}
+function render(){$('#srcLabel').textContent='데이터: '+SRC;
+  $('#banner').innerHTML=SCRIPT_URL?'':'<div class="banner">미리보기 모드입니다. 내장 기본 데이터로 동작하며, 담당자 이름·이메일은 비어 있습니다.</div>';
+  renderCats();searchA();renderTaskList();}
+
+/* ============ A. 민원 응대 ============ */
+let catSel='';
+function renderCats(){
+  const cats=[...new Set(DB.사업.map(p=>p.분류).filter(Boolean))];
+  $('#cats').innerHTML=['전체',...cats].map(c=>`<span class="chip ${(catSel||'전체')===c?'on':''}" data-c="${esc(c)}">${esc(c)}</span>`).join('');
+}
+$('#cats').addEventListener('click',e=>{const c=e.target.dataset.c;if(c==null)return;catSel=c==='전체'?'':c;renderCats();searchA()});
+function score(q,toks,fields){
+  let s=0;const [name,...rest]=fields.map(norm);const all=fields.map(norm).join('|');
+  if(name.includes(q))s+=100;
+  const syn=norm(fields[1]).split(',');
+  if(syn.some(w=>w&&(w===q)))s+=90;else if(syn.some(w=>w&&(q.includes(w)||w.includes(q))))s+=60;
+  if(all.includes(q))s+=20;
+  toks.forEach(t=>{if(t.length&&all.includes(t))s+=10});
+  return s;
+}
+function searchA(){
+  const raw=$('#q').value.trim();const q=norm(raw);const toks=raw.split(/\s+/).map(norm).filter(t=>t.length>=2);
+  let list=DB.사업.filter(p=>!catSel||p.분류===catSel);
+  let others=[];
+  if(q){
+    list=list.map(p=>({p,s:score(q,toks,[p.사업명,p.검색어,p.분류,p.담당팀,p.담당자,p.비고])})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>x.p);
+    others=DB.타기관.map(o=>({o,s:score(q,toks,[o.문의유형,o.검색어,o.기관])})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>x.o);
+  }
+  const staff=q?staffList().filter(x=>norm(x.이름)===q||(q.length>=2&&norm(x.이름).startsWith(q))||(/^\d{4}$/.test(q)&&digits(x.내선).endsWith(q))):[];
+  let h='';
+  if(staff.length) h+=`<h2>직원 ${staff.length}명</h2>`+staff.slice(0,6).map(cardStaff).join('');
+  if(q&&!list.length&&!others.length&&staff.length){}
+  else if(q&&!list.length&&!others.length){
+    h+=`<div class="empty">'${esc(raw)}'에 맞는 사업을 찾지 못했습니다. 다른 표현으로 검색하시거나, 아래 타기관 안내를 확인해 주세요.<br>진흥원 대표번호 <b>${MAIN_TEL}</b></div><h2>자주 잘못 오는 문의 (타기관)</h2>`+DB.타기관.map(cardOther).join('');
+  }else{
+    if(others.length&&q) h+=`<h2>타기관 업무일 수 있습니다</h2>`+others.slice(0,3).map(cardOther).join('');
+    if(list.length) h+=`<h2>${q?'우리 기관 사업 '+list.length+'건':'전체 사업 '+list.length+'건'}</h2>`+list.slice(0,q?8:200).map(cardProg).join('');
+  }
+  $('#resA').innerHTML=h;
+}
+function teamInfo(name){return DB.팀.find(t=>norm(t.팀명)===norm(name))}
+const staffList=()=>(DB.직원||[]).filter(x=>x.비고!=='휴직');
+const digits=x=>String(x||'').replace(/[^\d]/g,'');
+function staffByTel(tel){const d=digits(fullTel(tel));if(!d)return [];return staffList().filter(x=>digits(x.내선)===d)}
+function leaderOf(team){return staffList().find(x=>norm(x.팀)===norm(team)&&/팀장|센터장/.test(x.직위))}
+function mail(x){x=String(x||'').trim();if(!x)return '';return x.includes('@')?x:x+EMAIL_DOMAIN}
+function personLine(x){return `${esc(x.이름)} ${esc(x.직위)}`}
+function statusTag(s){if(!s)return '';const c=/접수\s*중|모집\s*중/.test(s)?'ok':/마감|종료/.test(s)?'bad':'';return `<span class="tag ${c}">${esc(s)}</span>`}
+function cardProg(p){
+  const t=teamInfo(p.담당팀);const sc=p.응대멘트;
+  const named=String(p.담당자||'').split(/[,\/·]/).map(x=>x.trim()).filter(Boolean);
+  const ppl=named.length?staffList().filter(x=>named.includes(x.이름)&&!/부장|실장/.test(x.직위)):staffByTel(p.내선);
+  const who=ppl.length?ppl.map(x=>x.이름+' '+x.직위).join(', '):p.담당자;
+  const email=p.이메일||(ppl.length===1?mail(ppl[0].이메일ID):'');
+  const lead=leaderOf(p.담당팀);
+  const leadIsWho=lead&&ppl.some(x=>x.이름===lead.이름);
+  const alt=p.대체담당자?`${esc(p.대체담당자)} ${esc(fullTel(p.대체내선))}`:(p.내선&&lead&&!leadIsWho?`팀장 ${esc(lead.이름)} ${esc(lead.내선)}`:'');
+  const telHtml=p.내선?telLink(p.내선):(lead?`${telLink(lead.내선)} <span class="tag warn">팀장 번호</span>`:telLink(''));
+  const mism=ppl.length&&!ppl.some(x=>norm(x.팀).startsWith(norm(p.담당팀)))&&!/부$/.test(p.담당팀)?`<div class="note">⚠ 이 번호는 직제표상 ${esc(ppl[0].팀)} ${esc(ppl[0].이름)} 번호입니다</div>`:'';
+  return `<div class="card"><div class="top"><span class="name">${esc(p.사업명)}</span><span class="tag">${esc(p.분류)}</span>${statusTag(p.접수상태)}${p.접수기간?`<span class="tag">${esc(p.접수기간)}</span>`:''}</div>
+  <div class="grid">
+   <div class="k">담당</div><div><b>${esc(p.담당팀)}</b>${t?` <span style="color:var(--sub)">(${esc(t.상위부서)})</span>`:''}${who?' · '+esc(who):''}</div>
+   <div class="k">전화</div><div>${telHtml} ${p.비고?`<span style="font-size:13px;color:var(--sub)">${esc(p.비고)}</span>`:''}</div>
+   ${email?`<div class="k">이메일</div><div>${esc(email)} <button class="s" data-copy="${esc(email)}">복사</button></div>`:''}
+   ${alt?`<div class="k">부재 시</div><div>${alt}</div>`:''}
+  </div>
+  ${sc?`<div class="script"><div>💬 ${esc(sc)}</div></div>`:''}
+  ${p.확인필요?`<div class="note">⚠ ${esc(p.확인필요)}</div>`:''}${mism}</div>`;
+}
+function cardStaff(x){const e=mail(x.이메일ID);const lead=leaderOf(x.팀);
+  return `<div class="card" style="border-left:4px solid var(--main)"><div class="top"><span class="name">${esc(x.이름)} ${esc(x.직위)}</span><span class="tag">직원</span></div>
+  <div class="grid"><div class="k">소속</div><div>${esc(x.부서)} ${x.부서!==x.팀?esc(x.팀):''}</div>
+  <div class="k">전화</div><div>${telLink(x.내선)}</div>
+  ${e?`<div class="k">이메일</div><div>${esc(e)} <button class="s" data-copy="${esc(e)}">복사</button></div>`:''}
+  ${lead&&lead.이름!==x.이름?`<div class="k">부재 시</div><div>팀장 ${esc(lead.이름)} ${esc(lead.내선)}</div>`:''}</div></div>`}
+function cardOther(o){
+  const sc=o.안내멘트;
+  return `<div class="card other"><div class="top"><span class="name">${esc(o.기관)}</span><span class="tag warn">타기관</span></div>
+  <div class="grid"><div class="k">문의 유형</div><div>${esc(o.문의유형)}</div>
+  <div class="k">전화</div><div>${o.연락처?`<a class="tel" href="tel:${esc(o.연락처.replace(/[^\d]/g,''))}">${esc(o.연락처)}</a>`:'-'}</div>
+  ${o.누리집?`<div class="k">누리집</div><div><a href="https://${esc(o.누리집.replace(/^https?:\/\//,''))}" target="_blank">${esc(o.누리집)}</a></div>`:''}</div>
+  ${sc?`<div class="script"><div>💬 ${esc(sc)}</div></div>`:''}</div>`;
+}
+document.addEventListener('click',e=>{const c=e.target.dataset?.copy;if(c!=null)copy(c)});
+let tmr;$('#q').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(searchA,120)});
+
+/* ============ B. 행정업무 ============ */
+let taskSel='',kindSel='',amount='';
+function renderTaskList(){
+  const groups={};DB.행정업무.forEach(r=>{(groups[r.분류]=groups[r.분류]||new Set()).add(r.업무)});
+  $('#taskList').innerHTML=Object.entries(groups).map(([g,s])=>`<div class="grp">${esc(g)}</div>`+[...s].map(n=>`<div class="it ${n===taskSel?'on':''}" data-t="${esc(n)}">${esc(n)}</div>`).join('')).join('');
+  if(taskSel)renderTask();
+}
+$('#taskList').addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;taskSel=t;kindSel='';amount='';renderTaskList()});
+const won=n=>Number(n).toLocaleString('ko-KR')+'원';
+function renderTask(){
+  const rows=DB.행정업무.filter(r=>r.업무===taskSel);
+  const kinds=[...new Set(rows.map(r=>r.구분).filter(Boolean))];
+  let h=`<div class="card"><div class="top"><span class="name">${esc(taskSel)}</span></div>`;
+  if(kinds.length>1){
+    h+=`<div class="q noprint"><label>① 무엇을 계약하시나요?</label>${kinds.map(k=>`<button class="chip ${k===kindSel?'on':''}" data-k="${esc(k)}">${esc(k)}</button>`).join(' ')}</div>`;
+  }else if(kinds.length===1)kindSel=kinds[0];
+  let cand=rows.filter(r=>!kinds.length||r.구분===kindSel);
+  const needAmt=cand.some(r=>r.금액이상!==''||r.금액이하!=='')&&cand.length>1;
+  if(kindSel&&needAmt){
+    h+=`<div class="q noprint"><label>② 추정가격(부가세 제외, 원)을 입력해 주세요</label><input id="amt" inputmode="numeric" value="${esc(amount)}" placeholder="예: 15000000"> <span id="amtK" style="color:var(--sub);font-size:14px">${amount?won(amount):''}</span></div>`;
+  }
+  let row=null;
+  if(kinds.length<=1&&!needAmt)row=cand[0];
+  else if(kindSel&&!needAmt)row=cand[0];
+  else if(kindSel&&amount!==''){const a=Number(amount);row=cand.find(r=>(r.금액이상===''||a>=Number(r.금액이상))&&(r.금액이하===''||a<=Number(r.금액이하)));}
+  h+='</div>';
+  if(row)h+=renderGuide(row);
+  else h+=`<div class="empty">${kinds.length>1&&!kindSel?'계약 종류를 선택해 주세요.':'금액을 입력해 주세요.'}</div>`;
+  $('#resB').innerHTML=h;
+  const amt=$('#amt');if(amt){amt.addEventListener('change',()=>{amount=amt.value.replace(/[^\d]/g,'');renderTask()});amt.addEventListener('keydown',e=>{if(e.key==='Enter'){amount=amt.value.replace(/[^\d]/g,'');renderTask()}});}
+}
+$('#resB').addEventListener('click',e=>{const k=e.target.dataset.k;if(k){kindSel=k;amount='';renderTask()}});
+const lines=s=>String(s||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
+function renderGuide(r){
+  const range=(r.금액이상!==''||r.금액이하!=='')?` · ${r.금액이상&&Number(r.금액이상)>0?won(r.금액이상)+' 이상':''}${r.금액이하?' '+won(r.금액이하)+' 이하':''}`.replace('  ',' '):'';
+  return `<div class="card"><div class="top"><span class="name">${esc(r.구분?r.구분+' 계약':r.업무)}${esc(range)}</span><span class="tag ${/검수\s*완료/.test(r.검수상태)?'ok':'warn'}">${esc(r.검수상태||'검수 전')}</span>
+  <span style="margin-left:auto" class="noprint"><button class="s" onclick="window.print()">인쇄</button></span></div>
+  <div class="sec"><b>단계별 체크리스트</b><ul class="steps">${lines(r.단계).map((s,i)=>`<li><input type="checkbox" onchange="this.parentNode.classList.toggle('done',this.checked)"><span>${i+1}. ${esc(s)}</span></li>`).join('')}</ul></div>
+  ${r.필요서류?`<div class="sec"><b>필요 서류</b><ul>${lines(r.필요서류).map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`:''}
+  ${r.주의사항?`<div class="sec"><b>⚠ 주의사항</b><ul>${lines(r.주의사항).map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`:''}
+  ${r.근거?`<div class="sec"><b>근거</b><div style="font-size:14px">${esc(r.근거)}</div></div>`:''}
+  ${r.관련링크?`<div class="sec noprint"><a href="${esc(r.관련링크)}" target="_blank">🔗 관련 앱 열기${r.관련링크===LINK_SOLE?' (수의계약 총량 관리)':''}</a></div>`:''}
+  </div>`;
+}
+
+/* ============ 탭·설정 ============ */
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+  $('#tabA').style.display=b.dataset.tab==='A'?'':'none';$('#tabB').style.display=b.dataset.tab==='B'?'':'none';
+  if(b.dataset.tab==='A')$('#q').focus();
+}));
+function openSettings(){$('#setKey').value=getKey();$('#settings').classList.add('on')}
+function closeSettings(){$('#settings').classList.remove('on')}
+function saveSettings(){try{localStorage.setItem(LS_KEY,$('#setKey').value.trim())}catch(e){}closeSettings();reload(true)}
+async function seedSheet(){
+  if(!SCRIPT_URL){toast('먼저 SCRIPT_URL을 설정해 주세요');return}
+  if(!SEED.사업.length){toast('배포용 파일에서는 사용할 수 없습니다. 내 PC의 데이터 포함 파일로 실행해 주세요');return}
+  const key=$('#setKey').value.trim()||getKey();
+  if(!confirm('비어 있는 시트에 기본 데이터를 넣습니다. 진행하시겠습니까?'))return;
+  const data={};Object.keys(H).forEach(s=>data[s]=SEED[s].map(o=>H[s].map(h=>o[h]??'')));
+  try{const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key,action:'seed',headers:H,data})});
+    const j=await r.json();if(!j.ok)throw new Error(j.error);toast('완료: '+j.result);reload(true);}catch(e){toast('실패: '+e.message)}
+}
+reload(false);$('#q').focus();
+</script>
+</body>
+</html>

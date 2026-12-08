@@ -30,6 +30,10 @@ h2{font-size:15px;color:var(--sub);margin:18px 0 8px}
 .tag.ok{background:var(--okL);color:var(--ok)}.tag.bad{background:var(--badL);color:var(--bad)}.tag.warn{background:var(--warnL);color:var(--warn)}
 .grid{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;margin-top:10px;font-size:14px}
 .grid .k{color:var(--sub)}
+.card .body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.info{background:#f7f9fc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:14px;line-height:1.6;white-space:pre-line}
+.info b{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}
+@media(max-width:760px){.card .body{grid-template-columns:1fr}}
 .tel{font-size:20px;font-weight:700;color:var(--main);text-decoration:none}
 .script{background:var(--mainL);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:14px;display:flex;gap:10px;align-items:flex-start}
 .script div{flex:1;line-height:1.5}
@@ -60,6 +64,24 @@ button.p{border:0;background:var(--main);color:#fff;border-radius:8px;padding:9p
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:8px;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
 .toast.on{opacity:1}
 @media(max-width:760px){.two{grid-template-columns:1fr}}
+.org{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;overflow:auto}
+.org.on{display:block}
+.org .bar{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:10px;align-items:center;z-index:2}
+.org .bar h2{margin:0;font-size:18px;color:var(--text)}
+.org .bar input{font-size:15px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;width:220px}
+.org .wrap{max-width:1200px;margin:0 auto;padding:16px 20px}
+.dept{margin-bottom:18px}
+.dept>h3{font-size:16px;margin:0 0 8px;padding:8px 12px;background:var(--main);color:#fff;border-radius:8px;display:flex;gap:10px;align-items:baseline}
+.dept>h3 small{font-weight:400;font-size:13px;opacity:.9}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.team{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.team h4{margin:0 0 6px;font-size:14px;color:var(--main)}
+.team table{width:100%;border-collapse:collapse;font-size:13px}
+.team td{padding:3px 2px;border-top:1px solid #f0f1f3;vertical-align:top}
+.team td.n{font-weight:600;white-space:nowrap}.team td.p{color:var(--sub);white-space:nowrap}.team td.t{white-space:nowrap;text-align:right}
+.team tr.off td{color:#aaa}
+.team tr.hit td{background:#fff6cc}
+@media print{.org .bar{display:none}.org{position:static;display:block}body>*:not(.org){display:none!important}.teams{grid-template-columns:repeat(3,1fr)}.team{break-inside:avoid}}
 @media print{header,.search,.chips,.list,.noprint,.banner{display:none!important}.two{display:block}body{background:#fff}.card{border:0}}
 </style>
 </head>
@@ -70,7 +92,7 @@ button.p{border:0;background:var(--main);color:#fff;border-radius:8px;padding:9p
     <button class="tab on" data-tab="A">민원 응대</button>
     <button class="tab" data-tab="B" style="display:none">행정업무 가이드</button><!-- 행정업무 가이드: 검수 후 style="display:none" 지우면 다시 보임 -->
   </div>
-  <div class="status"><span id="srcLabel"></span><button class="s" onclick="reload(true)">새로고침</button><button class="s" onclick="openSettings()">설정</button></div>
+  <div class="status"><button class="p" style="padding:6px 12px" onclick="openOrg()">📋 직제표</button><span id="srcLabel"></span><button class="s" onclick="reload(true)">새로고침</button><button class="s" onclick="openSettings()">설정</button></div>
 </header>
 
 <main>
@@ -105,6 +127,7 @@ button.p{border:0;background:var(--main);color:#fff;border-radius:8px;padding:9p
     <div style="display:flex;gap:8px"><button class="s" onclick="closeSettings()">닫기</button><button class="p" onclick="saveSettings()">저장</button></div>
   </div>
 </div></div>
+<div class="org" id="org"><div class="bar"><h2>📋 직제표</h2><input id="orgQ" placeholder="이름·팀·내선 찾기" oninput="renderOrg()"><span id="orgInfo" style="font-size:13px;color:var(--sub)"></span><span style="margin-left:auto;display:flex;gap:8px"><button class="s" onclick="window.print()">인쇄</button><button class="p" onclick="closeOrg()">닫기</button></span></div><div class="wrap" id="orgBody"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -265,13 +288,13 @@ function cardProg(p){
   const telHtml=p.내선?telLink(p.내선):(lead?`${telLink(lead.내선)} <span class="tag warn">팀장 번호</span>`:telLink(''));
   const mism=ppl.length&&!ppl.some(x=>norm(x.팀).startsWith(norm(p.담당팀)))&&!/부$/.test(p.담당팀)?`<div class="note">⚠ 이 번호는 직제표상 ${esc(ppl[0].팀)} ${esc(ppl[0].이름)} 번호입니다</div>`:'';
   return `<div class="card"><div class="top"><span class="name">${esc(p.사업명)}</span><span class="tag">${esc(p.분류)}</span>${statusTag(p.접수상태)}${p.접수기간?`<span class="tag">${esc(p.접수기간)}</span>`:''}</div>
-  <div class="grid">
+  <div class="body"><div><div class="grid">
    <div class="k">담당</div><div><b>${esc(p.담당팀)}</b>${t?` <span style="color:var(--sub)">(${esc(t.상위부서)})</span>`:''}${who?' · '+esc(who):''}</div>
    <div class="k">전화</div><div>${telHtml} ${p.비고?`<span style="font-size:13px;color:var(--sub)">${esc(p.비고)}</span>`:''}</div>
    ${email?`<div class="k">이메일</div><div>${esc(email)} <button class="s" data-copy="${esc(email)}">복사</button></div>`:''}
    ${alt?`<div class="k">부재 시</div><div>${alt}</div>`:''}
-  </div>
-  ${sc?`<div class="script"><div>💬 ${esc(sc)}</div></div>`:''}
+  </div></div>
+  <div>${sc?`<div class="info"><b>📌 지원 내용</b>${esc(sc)}</div>`:''}</div></div>
   ${p.확인필요?`<div class="note">⚠ ${esc(p.확인필요)}</div>`:''}${mism}</div>`;
 }
 function cardStaff(x){const e=mail(x.이메일ID);const lead=leaderOf(x.팀);
@@ -353,6 +376,35 @@ async function seedSheet(){
   const data={};Object.keys(H).forEach(s=>data[s]=SEED[s].map(o=>H[s].map(h=>o[h]??'')));
   try{const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key,action:'seed',headers:H,data})});
     const j=await r.json();if(!j.ok)throw new Error(j.error);toast('완료: '+j.result);reload(true);}catch(e){toast('실패: '+e.message)}
+}
+
+/* ============ 직제표 ============ */
+const DEPT_ORDER=['원장','윤리경영관','경영전략실','기업지원부','창업지원부','일자리지원부','외국인통합지원센터'];
+function openOrg(){document.getElementById('org').classList.add('on');document.body.style.overflow='hidden';renderOrg();setTimeout(()=>$('#orgQ').focus(),50)}
+function closeOrg(){document.getElementById('org').classList.remove('on');document.body.style.overflow=''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOrg()});
+function renderOrg(){
+  const all=DB.직원||[];const q=norm($('#orgQ').value);
+  const hit=x=>q&&(norm(x.이름).includes(q)||norm(x.팀).includes(q)||digits(x.내선).endsWith(q));
+  const depts=[...new Set(all.map(x=>x.부서))].sort((a,b)=>{const i=DEPT_ORDER.indexOf(a),j=DEPT_ORDER.indexOf(b);return (i<0?99:i)-(j<0?99:j)});
+  let h='';let n=0;
+  depts.forEach(d=>{
+    const ppl=all.filter(x=>x.부서===d);
+    const head=ppl.filter(x=>x.팀===d);
+    const teams=[...new Set(ppl.filter(x=>x.팀!==d).map(x=>x.팀))];
+    if(q&&!ppl.some(hit))return;
+    h+=`<div class="dept"><h3>${esc(d)}${head.map(x=>`<small>${esc(x.직위)} ${esc(x.이름)} ${esc(x.내선)}</small>`).join('')}</h3><div class="teams">`;
+    const groups=teams.length?teams:(head.length?[]:[d]);
+    groups.forEach(t=>{
+      const mem=ppl.filter(x=>x.팀===t);
+      if(q&&!mem.some(hit)&&!norm(t).includes(q))return;
+      h+=`<div class="team"><h4>${esc(t)} <span style="color:var(--sub);font-weight:400">${mem.filter(x=>x.비고!=='휴직').length}명</span></h4><table>`+
+        mem.map(x=>{n++;const e=mail(x.이메일ID);return `<tr class="${x.비고==='휴직'?'off':''} ${hit(x)?'hit':''}"><td class="n">${esc(x.이름)}</td><td class="p">${esc(x.직위)}</td><td class="t">${x.비고==='휴직'?'휴직':`<a href="tel:${digits(x.내선)}">${esc(String(x.내선).replace(/^052-/,''))}</a>`}</td><td>${e?`<button class="s" style="padding:1px 6px;font-size:11px" data-copy="${esc(e)}" title="${esc(e)}">✉</button>`:''}</td></tr>`}).join('')+`</table></div>`;
+    });
+    h+='</div></div>';
+  });
+  $('#orgBody').innerHTML=h||'<div class="empty">찾는 직원이 없습니다.</div>';
+  $('#orgInfo').textContent=`대표 ${MAIN_TEL} · 기준: ${SRC}`;
 }
 reload(false);$('#q').focus();
 </script>

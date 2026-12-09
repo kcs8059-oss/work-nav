@@ -292,7 +292,6 @@ function cardProg(p){
    <div class="k">담당</div><div><b>${esc(p.담당팀)}</b>${t?` <span style="color:var(--sub)">(${esc(t.상위부서)})</span>`:''}${who?' · '+esc(who):''}</div>
    <div class="k">전화</div><div>${telHtml} ${p.비고?`<span style="font-size:13px;color:var(--sub)">${esc(p.비고)}</span>`:''}</div>
    ${email?`<div class="k">이메일</div><div>${esc(email)} <button class="s" data-copy="${esc(email)}">복사</button></div>`:''}
-   ${alt?`<div class="k">부재 시</div><div>${alt}</div>`:''}
   </div></div>
   <div>${sc?`<div class="info"><b>📌 지원 내용</b>${esc(sc)}</div>`:''}</div></div>
   ${p.확인필요?`<div class="note">⚠ ${esc(p.확인필요)}</div>`:''}${mism}</div>`;
@@ -302,7 +301,7 @@ function cardStaff(x){const e=mail(x.이메일ID);const lead=leaderOf(x.팀);
   <div class="grid"><div class="k">소속</div><div>${esc(x.부서)} ${x.부서!==x.팀?esc(x.팀):''}</div>
   <div class="k">전화</div><div>${telLink(x.내선)}</div>
   ${e?`<div class="k">이메일</div><div>${esc(e)} <button class="s" data-copy="${esc(e)}">복사</button></div>`:''}
-  ${lead&&lead.이름!==x.이름?`<div class="k">부재 시</div><div>팀장 ${esc(lead.이름)} ${esc(lead.내선)}</div>`:''}</div></div>`}
+</div></div>`}
 function cardOther(o){
   const sc=o.안내멘트;
   return `<div class="card other"><div class="top"><span class="name">${esc(o.기관)}</span><span class="tag warn">타기관</span></div>

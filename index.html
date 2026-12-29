@@ -118,19 +118,36 @@ button.p.sm{padding:5px 12px;font-size:13px}.cbtn{font-size:12px}
 #fFiles{display:flex!important;flex-wrap:wrap;gap:6px}
 .final{margin-top:10px;padding:10px 12px;border:1px solid #b7e1c6;background:#effaf3;border-radius:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
 .final b{color:var(--ok);margin-right:4px}.final small{color:var(--sub);margin-left:auto}
+body{padding-left:220px}
+#side{position:fixed;left:0;top:0;bottom:0;width:220px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 10px;gap:4px;z-index:9}
+#side .brand{font-size:17px;font-weight:700;padding:6px 10px 16px;white-space:nowrap}
+#side .nav{display:flex;align-items:center;gap:10px;border:0;background:none;padding:11px 12px;border-radius:10px;font-size:15px;color:var(--text);cursor:pointer;text-align:left;font-family:inherit;width:100%}
+#side .nav i{font-style:normal;width:22px;text-align:center}
+#side .nav:hover{background:#f0f2f5}
+#side .nav.on{background:var(--main);color:#fff;font-weight:600}
+#side .badge{margin-left:auto;background:var(--bad);color:#fff;font-size:12px;border-radius:999px;padding:1px 8px;display:none}
+#side .nav.on .badge{background:#fff;color:var(--bad)}
+#side .sp{flex:1}
+#side .src{font-size:11px;color:var(--sub);padding:8px 12px 0;line-height:1.4}
+@media(max-width:1100px){body{padding-left:68px}#side{width:68px;padding:14px 8px}#side .brand span,#side .nav span,#side .src{display:none}#side .nav{justify-content:center;padding:11px 0;position:relative}#side .badge{position:absolute;top:2px;right:2px;padding:0 5px;font-size:10px}}
+@media(max-width:760px){body{padding-left:0;padding-top:56px}#side{bottom:auto;right:0;width:auto;height:56px;flex-direction:row;padding:6px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}#side .brand,#side .sp,#side .src{display:none}#side .nav{width:auto;flex:0 0 auto;padding:8px 12px}}
+@media print{#side{display:none}body{padding:0}}
 @media print{header,.search,.chips,.list,.noprint,.banner{display:none!important}.two{display:block}body{background:#fff}.card{border:0}}
 </style>
 </head>
 <body>
-<header>
-  <h1>🧭 업무 내비게이션</h1>
-  <div class="tabs">
-    <button class="tab on" data-tab="A">민원 응대</button>
-    <button class="tab" data-tab="C">📥 자료 취합</button>
-    <button class="tab" data-tab="B" style="display:none">행정업무 가이드</button><!-- 행정업무 가이드: 검수 후 style="display:none" 지우면 다시 보임 -->
-  </div>
-  <div class="status"><button class="p" style="padding:6px 12px" onclick="openOrg()">📋 직제표</button><span id="srcLabel"></span><button class="s" id="editBtn" style="display:none" onclick="window.open(SHEET_URL,'_blank')">✏️ 수정</button><button class="s" onclick="reload(true)">새로고침</button><button class="s" onclick="openSettings()">설정</button></div>
-</header>
+<nav id="side">
+  <div class="brand">🧭 <span>업무 내비게이션</span></div>
+  <button class="tab nav" data-tab="C" title="자료 취합"><i>📥</i><span>자료 취합</span><b class="badge" id="badgeC"></b></button>
+  <button class="tab nav" data-tab="A" title="민원 응대"><i>📞</i><span>민원 응대</span></button>
+  <button class="tab nav" data-tab="B" title="행정업무 가이드" style="display:none"><i>📑</i><span>행정업무 가이드</span></button><!-- 행정업무 가이드: 검수 후 style="display:none" 지우면 다시 보임 -->
+  <button class="nav" onclick="openOrg()" title="직제표"><i>📋</i><span>직제표</span></button>
+  <div class="sp"></div>
+  <button class="nav" id="editBtn" style="display:none" onclick="window.open(SHEET_URL,'_blank')" title="데이터 수정"><i>✏️</i><span>데이터 수정</span></button>
+  <button class="nav" onclick="reload(true)" title="새로고침"><i>🔄</i><span>새로고침</span></button>
+  <button class="nav" onclick="openSettings()" title="설정"><i>⚙️</i><span>설정</span></button>
+  <div class="src" id="srcLabel"></div>
+</nav>
 
 <main>
   <div id="banner"></div>
@@ -521,8 +538,15 @@ function localApply(a,p){ // 미리보기(시트 미연결)용
   if(a==='comment')DB.코멘트.push({요청ID:p.id,팀:p.team,작성자:p.by,시각:nowStr(),내용:p.text});
 }
 
+
+function updateBadge(){const el=document.getElementById('badgeC');if(!el)return;const r=getRole();let n=0,tip='';
+  if(r&&DB){const reqs=(DB.자료요청||[]).filter(x=>x.부서===r.부서&&x.상태==='진행');const st=DB.제출현황||[];
+    reqs.forEach(q=>String(q.대상팀||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(t=>{const s=st.find(x=>x.요청ID===q.ID&&x.팀===t)||{단계:'미제출'};const g=stageOf(s);
+      if(r.역할==='간사'?(g==='제출'||g==='보완완료'):(t===r.팀&&(g==='미제출'||g==='보완요청')))n++}));
+    tip=r.역할==='간사'?'확인 대기 '+n+'건':'우리 팀 할 일 '+n+'건'}
+  el.textContent=n;el.style.display=n?'inline-block':'none';el.parentNode.title='자료 취합'+(tip?' · '+tip:'')}
 function renderCollect(){
-  const box=$('#collectBody');if(!box)return;const r=getRole();
+  updateBadge();const box=$('#collectBody');if(!box)return;const r=getRole();
   if(!r){box.innerHTML='<div class="empty">사용자를 선택해 주세요. <button class="p" onclick="openRole()">사용자 선택</button></div>';return}
   const reqs=(DB.자료요청||[]).filter(x=>x.부서===r.부서&&x.상태!=='삭제');
   const st=DB.제출현황||[],cm=DB.코멘트||[];

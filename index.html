@@ -648,7 +648,9 @@ async function saveReq(id){
 }
 
 if(SHEET_URL)document.getElementById('editBtn').style.display='';
-reload(false);$('#q').focus();
+const START_TAB='C'; // 앱을 열 때 첫 화면 (A=민원 응대, C=자료 취합)
+$('#tabA').style.display='none';
+reload(false).then(()=>document.querySelector('.tab[data-tab='+START_TAB+']').click());
 </script>
 </body>
 </html>

@@ -111,6 +111,8 @@ button.p.sm{padding:5px 12px;font-size:13px}.cbtn{font-size:12px}
 .dchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:6px}
 .dchip i{width:10px;height:10px;border-radius:50%;background:var(--dc);display:inline-block}
 .dchip.on{border-color:var(--dc);background:color-mix(in srgb,var(--dc) 12%,#fff);font-weight:600}
+.modal input[type=radio],.modal input[type=checkbox]{width:auto;margin:0 4px 0 0;padding:0;display:inline-block;vertical-align:middle}
+.fl>span{display:flex!important;flex-wrap:wrap;gap:6px 16px;align-items:center}.fl>span label{display:inline-flex;align-items:center;cursor:pointer;color:var(--text);font-size:14px}
 @media print{header,.search,.chips,.list,.noprint,.banner{display:none!important}.two{display:block}body{background:#fff}.card{border:0}}
 </style>
 </head>
@@ -476,7 +478,7 @@ function openRole(){
   $('#roleBox').innerHTML=`<h3 style="margin-top:0">사용자 선택</h3>
   <div style="font-size:14px;color:var(--sub)">이 PC에서 한 번만 선택하시면 됩니다. 언제든 바꿀 수 있습니다.</div>
   <label class="fl">부서<select id="rDept">${dSel}</select></label>
-  <label class="fl">역할<span><label><input type="radio" name="rRole" value="팀원" ${r.역할!=='간사'?'checked':''}> 팀원</label> &nbsp; <label><input type="radio" name="rRole" value="간사" ${r.역할==='간사'?'checked':''}> 부서 간사</label></span></label>
+  <div class="fl">역할<span><label><input type="radio" name="rRole" value="팀원" ${r.역할!=='간사'?'checked':''}> 팀원</label><label><input type="radio" name="rRole" value="간사" ${r.역할==='간사'?'checked':''}> 부서 간사</label></span></div>
   <label class="fl" id="rTeamWrap">팀<select id="rTeam"></select></label>
   <label class="fl">이름<input id="rName" value="${esc(r.이름)}" placeholder="코멘트에 표시됩니다 (선택)"></label>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="s" onclick="closeModal('roleModal')">닫기</button><button class="p" onclick="saveRole()">저장</button></div>`;

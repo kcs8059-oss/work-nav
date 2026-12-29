@@ -113,6 +113,9 @@ button.p.sm{padding:5px 12px;font-size:13px}.cbtn{font-size:12px}
 .dchip.on{border-color:var(--dc);background:color-mix(in srgb,var(--dc) 12%,#fff);font-weight:600}
 .modal input[type=radio],.modal input[type=checkbox]{width:auto;margin:0 4px 0 0;padding:0;display:inline-block;vertical-align:middle}
 .fl>span{display:flex!important;flex-wrap:wrap;gap:6px 16px;align-items:center}.fl>span label{display:inline-flex;align-items:center;cursor:pointer;color:var(--text);font-size:14px}
+.files{margin-top:10px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.files b{color:var(--sub);font-weight:500;margin-right:4px}
+.st.fix.on b{background:var(--bad);border-color:var(--bad)}.st.fix.cur{color:var(--bad)}
+#fFiles{display:flex!important;flex-wrap:wrap;gap:6px}
 @media print{header,.search,.chips,.list,.noprint,.banner{display:none!important}.two{display:block}body{background:#fff}.card{border:0}}
 </style>
 </head>
@@ -459,6 +462,8 @@ function renderOrg(){
    팀 목록은 구글 시트 '팀' 탭의 상위부서 기준으로 자동 구성 */
 const COLLECT_DEPTS = ['기업지원부'];
 const STAGES = ['미제출','제출','확인완료'];
+const STAGES_FIX = ['미제출','제출','보완요청','보완완료','확인완료'];
+function stageOf(x){return x.단계==='미제출'&&x.보완요청==='Y'?'보완요청':(x.단계||'미제출')} // 예전 데이터 호환
 const LS_ROLE = 'nav_role';
 let collectFilter = '진행';
 function getRole(){try{return JSON.parse(localStorage.getItem(LS_ROLE)||'null')}catch(e){return null}}
@@ -491,25 +496,25 @@ function saveRole(){const 역할=document.querySelector('input[name=rRole]:check
   setRole({부서:$('#rDept').value,역할,팀:역할==='간사'?'':$('#rTeam').value,이름:$('#rName').value.trim()});closeModal('roleModal');renderCollect()}
 function closeModal(id){$('#'+id).classList.remove('on')}
 
-async function api(action,payload){
-  if(!SCRIPT_URL){localApply(action,payload);renderCollect();return}
+async function api(action,payload,noReload){
+  if(!SCRIPT_URL){const r=localApply(action,payload);if(!noReload)renderCollect();return r}
   toast('저장 중입니다…');
   const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:getKey(),action},payload))});
   const j=await r.json();if(!j.ok)throw new Error(j.error||'저장 실패');
-  await reload(true);toast('저장했습니다');
+  if(!noReload){await reload(true);toast('저장했습니다');}return j.result;
 }
 async function act(action,payload){try{await api(action,payload)}catch(e){toast('실패: '+e.message)}}
 function nowStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+const LOCAL_FILES={};
 function localApply(a,p){ // 미리보기(시트 미연결)용
   DB.자료요청=DB.자료요청||[];DB.제출현황=DB.제출현황||[];DB.코멘트=DB.코멘트||[];
   if(a==='req_save'){let r=p.req;if(!r.ID){r=Object.assign({},r,{ID:'R'+Date.now(),등록일:nowStr(),상태:'진행'});DB.자료요청.push(r)}else{const o=DB.자료요청.find(x=>x.ID===r.ID);Object.assign(o,r)}
     r.대상팀.split(',').filter(Boolean).forEach(t=>{if(!DB.제출현황.some(x=>x.요청ID===r.ID&&x.팀===t))DB.제출현황.push({요청ID:r.ID,팀:t,단계:'미제출',제출시각:'',확인시각:'',보완요청:''})})}
-  if(a==='req_stage'){const s=DB.제출현황.find(x=>x.요청ID===p.id&&x.팀===p.team);
-    if(p.stage==='제출')Object.assign(s,{단계:'제출',제출시각:nowStr(),확인시각:'',보완요청:''});
-    if(p.stage==='확인완료')Object.assign(s,{단계:'확인완료',확인시각:nowStr()});
-    if(p.stage==='미제출')Object.assign(s,{단계:'미제출',제출시각:'',확인시각:'',보완요청:''});
-    if(p.stage==='보완요청')Object.assign(s,{단계:'미제출',확인시각:'',보완요청:'Y'});
+  if(a==='req_stage'){const s=DB.제출현황.find(x=>x.요청ID===p.id&&x.팀===p.team);const T={제출:'제출시각',보완요청:'보완요청시각',보완완료:'보완완료시각',확인완료:'확인시각'};
+    s.단계=p.stage;if(T[p.stage]&&!p.undo)s[T[p.stage]]=nowStr();if(p.undo&&T[p.undo])s[T[p.undo]]='';
+    if(p.stage==='보완요청')s.보완요청='Y';if(p.stage==='미제출')Object.assign(s,{제출시각:'',확인시각:'',보완요청:'',보완요청시각:'',보완완료시각:''});
     if(p.comment)DB.코멘트.push({요청ID:p.id,팀:p.team,작성자:p.by,시각:nowStr(),내용:p.comment})}
+  if(a==='upload'){const id='F'+Date.now()+Math.random().toString(36).slice(2,6);LOCAL_FILES[id]=p;return {id,name:p.name}}
   if(a==='req_state')DB.자료요청.find(x=>x.ID===p.id).상태=p.state;
   if(a==='comment')DB.코멘트.push({요청ID:p.id,팀:p.team,작성자:p.by,시각:nowStr(),내용:p.text});
 }
@@ -529,14 +534,15 @@ function renderCollect(){
   list.forEach(q=>{
     const teams=String(q.대상팀||'').split(',').map(s=>s.trim()).filter(Boolean);
     const rows=teams.map(t=>st.find(x=>x.요청ID===q.ID&&x.팀===t)||{요청ID:q.ID,팀:t,단계:'미제출'});
-    const done=rows.filter(x=>x.단계==='확인완료').length,sub=rows.filter(x=>x.단계==='제출').length;
+    const sg=rows.map(stageOf);const done=sg.filter(x=>x==='확인완료').length,sub=sg.filter(x=>x==='제출'||x==='보완완료').length,fix=sg.filter(x=>x==='보완요청').length;
     const dd=ddayInfo(q.마감일);const isG=r.역할==='간사';
     h+=`<div class="card req"><div class="top"><span class="name">${esc(q.제목)}</span>${q.요청부서?`<span class="tag">${esc(q.요청부서)} 요청</span>`:''}
       <span class="tag ${q.상태==='완료'?'ok':dd.c}">${q.상태==='완료'?'완료':'마감 '+esc(q.마감일)+' · '+dd.t}</span>
       ${isG?`<span style="margin-left:auto;display:flex;gap:6px"><button class="s" onclick="openReq('${q.ID}')">수정</button>
         ${q.상태==='완료'?`<button class="s" onclick="act('req_state',{id:'${q.ID}',state:'진행'})">다시 진행</button>`:`<button class="s" onclick="act('req_state',{id:'${q.ID}',state:'완료'})">완료 처리</button>`}
         <button class="s" onclick="if(confirm('이 요청을 삭제할까요? (시트에는 상태만 삭제로 남습니다)'))act('req_state',{id:'${q.ID}',state:'삭제'})">삭제</button></span>`:''}</div>
-      <div class="prog"><div class="pbar"><i style="width:${teams.length?done/teams.length*100:0}%"></i><i class="sub" style="width:${teams.length?sub/teams.length*100:0}%"></i></div><span>확인완료 ${done}/${teams.length} · 제출 ${sub}</span></div>
+      <div class="prog"><div class="pbar"><i style="width:${teams.length?done/teams.length*100:0}%"></i><i class="sub" style="width:${teams.length?sub/teams.length*100:0}%"></i></div><span>확인완료 ${done}/${teams.length} · 확인 대기 ${sub}${fix?` · <b style="color:var(--bad)">보완요청 ${fix}</b>`:''}</span></div>
+      ${files(q).length?`<div class="files"><b>📎 양식 파일</b>${files(q).map(f=>`<button class="s" onclick="dl('${esc(f.id)}','${esc(f.name)}')">⬇ ${esc(f.name)}</button>`).join('')}</div>`:''}
       <div class="paths">${q.양식위치?`<div><b>양식 위치</b> <code>${esc(q.양식위치)}</code> <button class="s" data-copy="${esc(q.양식위치)}">경로 복사</button></div>`:''}
         ${q.제출위치?`<div><b>제출 위치</b> <code>${esc(q.제출위치)}</code> <button class="s" data-copy="${esc(q.제출위치)}">경로 복사</button></div>`:''}</div>
       ${q.안내?`<div class="info" style="margin-top:8px"><b>📌 안내</b>${esc(q.안내)}</div>`:''}
@@ -546,28 +552,49 @@ function renderCollect(){
   box.innerHTML=h;
 }
 function teamRow(q,s,r,cm){
-  const i=Math.max(0,STAGES.indexOf(s.단계));const mine=r.역할==='팀원'&&r.팀===s.팀,isG=r.역할==='간사';
+  const cur=stageOf(s);const fixed=s.보완요청==='Y'||cur==='보완요청'||cur==='보완완료';
+  const path=fixed?STAGES_FIX:STAGES;const i=Math.max(0,path.indexOf(cur));
+  const mine=r.역할==='팀원'&&r.팀===s.팀,isG=r.역할==='간사';
   const by=roleLabel(r);const cs=cm.filter(c=>c.요청ID===q.ID&&c.팀===s.팀);const key=q.ID+'|'+s.팀;
-  const steps=STAGES.map((n,k)=>`<span class="st ${k<=i?'on':''} ${k===i?'cur':''}"><b></b>${n}</span>${k<2?`<em class="${k<i?'on':''}"></em>`:''}`).join('');
-  const time=s.단계==='확인완료'?'✅ '+s.확인시각:s.단계==='제출'?'📤 '+s.제출시각:'';
+  const steps=path.map((n,k)=>`<span class="st ${k<=i?'on':''} ${k===i?'cur':''} ${n==='보완요청'?'fix':''}"><b></b>${n}</span>${k<path.length-1?`<em class="${k<i?'on':''}"></em>`:''}`).join('');
+  const T={제출:s.제출시각,보완요청:s.보완요청시각,보완완료:s.보완완료시각,확인완료:s.확인시각};
+  const ico={제출:'📤',보완요청:'⚠️',보완완료:'🔁',확인완료:'✅'};
+  const time=T[cur]?ico[cur]+' '+T[cur]:'';
+  const B=(label,stage,o={})=>`<button class="${o.main?'p sm':'s'}" onclick="${o.fix?`askFix('${q.ID}','${esc(s.팀)}')`:`act('req_stage',{id:'${q.ID}',team:'${esc(s.팀)}',stage:'${stage}',by:'${esc(by)}'${o.undo?`,undo:'${o.undo}'`:''}})`}">${label}</button>`;
   let btn='';
   if(q.상태!=='완료'){
-    if(mine&&s.단계==='미제출')btn=`<button class="p sm" onclick="act('req_stage',{id:'${q.ID}',team:'${esc(s.팀)}',stage:'제출',by:'${esc(by)}'})">제출 완료</button>`;
-    if(mine&&s.단계==='제출')btn=`<button class="s" onclick="act('req_stage',{id:'${q.ID}',team:'${esc(s.팀)}',stage:'미제출',by:'${esc(by)}'})">제출 취소</button>`;
-    if(isG&&s.단계==='제출')btn=`<button class="p sm" onclick="act('req_stage',{id:'${q.ID}',team:'${esc(s.팀)}',stage:'확인완료',by:'${esc(by)}'})">확인완료</button> <button class="s" onclick="askFix('${q.ID}','${esc(s.팀)}')">보완요청</button>`;
-    if(isG&&s.단계==='확인완료')btn=`<button class="s" onclick="act('req_stage',{id:'${q.ID}',team:'${esc(s.팀)}',stage:'제출',by:'${esc(by)}'})">확인 취소</button>`;
+    if(mine){
+      if(cur==='미제출')btn=B('제출 완료','제출',{main:1});
+      if(cur==='제출')btn=B('제출 취소','미제출');
+      if(cur==='보완요청')btn=B('보완 완료','보완완료',{main:1});
+      if(cur==='보완완료')btn=B('보완 취소','보완요청',{undo:'보완완료'});
+    }
+    if(isG){
+      if(cur==='제출'||cur==='보완완료')btn=B('확인완료','확인완료',{main:1})+' '+B('보완요청','',{fix:1});
+      if(cur==='확인완료')btn=B('확인 취소',fixed?'보완완료':'제출',{undo:'확인완료'});
+    }
   }
   return `<div class="trow ${mine?'mine':''}"><div class="tline"><span class="tname">${esc(s.팀)}</span><span class="steps">${steps}</span>
-    ${s.보완요청==='Y'&&s.단계==='미제출'?'<span class="tag bad">보완요청</span>':''}<span class="ttime">${esc(time)}</span>
+    <span class="ttime">${esc(time)}</span>
     <span class="tbtn">${btn}</span><button class="s cbtn" onclick="toggleCm('${esc(key)}')">💬 ${cs.length||''}</button></div>
     <div class="cms" id="cm_${esc(key)}" style="display:${openCm.has(key)?'':'none'}">${cs.map(c=>`<div class="cm"><b>${esc(c.작성자)}</b> <span>${esc(c.시각)}</span><div>${esc(c.내용)}</div></div>`).join('')||'<div class="cm" style="color:var(--sub)">코멘트가 없습니다.</div>'}
     <div class="cmin"><input placeholder="비고(코멘트)를 입력해 주세요" onkeydown="if(event.key==='Enter'&&!event.isComposing)sendCm(this,'${q.ID}','${esc(s.팀)}')"><button class="s" onclick="sendCm(this.previousElementSibling,'${q.ID}','${esc(s.팀)}')">등록</button></div></div></div>`;
+}
+function files(q){try{return JSON.parse(q.양식파일||'[]')}catch(e){return []}}
+async function dl(id,name){
+  try{let d;
+    if(!SCRIPT_URL){d=LOCAL_FILES[id];if(!d)throw new Error('파일 없음')}
+    else{toast('파일을 받는 중입니다…');const j=await fetch(SCRIPT_URL+'?action=file&id='+encodeURIComponent(id)+'&key='+encodeURIComponent(getKey())).then(r=>r.json());if(!j.ok)throw new Error(j.error);d=j}
+    const bin=atob(d.data),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:d.mime||'application/octet-stream'}));a.download=name||d.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  }catch(e){toast('받기 실패: '+e.message)}
 }
 const openCm=new Set();
 function toggleCm(k){openCm.has(k)?openCm.delete(k):openCm.add(k);const el=document.getElementById('cm_'+k);if(el)el.style.display=openCm.has(k)?'':'none'}
 function sendCm(inp,id,team){const t=inp.value.trim();if(!t)return;openCm.add(id+'|'+team);act('comment',{id,team,by:roleLabel(getRole()),text:t})}
 function askFix(id,team){const why=prompt(team+' 보완요청 사유를 입력해 주세요');if(why===null)return;openCm.add(id+'|'+team);
   act('req_stage',{id,team,stage:'보완요청',by:roleLabel(getRole()),comment:'[보완요청] '+(why||'사유 미기재')})}
+
 function openReq(id){
   const r=getRole();const q=id?(DB.자료요청||[]).find(x=>x.ID===id):{};
   const sel=String(q.대상팀||teamsOf(r.부서).join(',')).split(',');
@@ -576,19 +603,30 @@ function openReq(id){
   <div style="display:flex;gap:10px"><label class="fl" style="flex:1">요청부서<input id="fFrom" list="fromList" value="${esc(q.요청부서||'')}" placeholder="예: 경영지원팀"></label>
   <label class="fl" style="flex:1">마감일 *<input id="fDue" type="date" value="${esc(q.마감일||'')}"></label></div>
   <datalist id="fromList"><option>경영지원팀</option><option>경영전략실</option><option>신규사업TF팀</option><option>윤리경영관</option></datalist>
+  <div class="fl">양식 파일 첨부 (파일당 10MB 이하)<span id="fFiles"></span><input type="file" id="fUp" multiple style="margin-top:6px"></div>
   <label class="fl">양식 위치 (NAS 경로)<input id="fForm" value="${esc(q.양식위치||'')}" placeholder="\\\\192.168.10.70\\…"></label>
   <label class="fl">제출 위치 (NAS 경로)<input id="fSub" value="${esc(q.제출위치||'')}" placeholder="\\\\192.168.10.70\\…"></label>
   <div class="fl">대상 팀<span>${teamsOf(r.부서).map(t=>`<label style="margin-right:12px"><input type="checkbox" class="fTeam" value="${esc(t)}" ${sel.includes(t)?'checked':''}> ${esc(t)}</label>`).join('')}</span></div>
   <label class="fl">안내 (작성 요령 등)<textarea id="fMemo" rows="4">${esc(q.안내||'')}</textarea></label>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="s" onclick="closeModal('reqModal')">닫기</button><button class="p" onclick="saveReq('${id||''}')">저장</button></div>`;
+  reqFiles=files(q);drawFiles();
   $('#reqModal').classList.add('on');setTimeout(()=>$('#fTitle').focus(),50);
 }
-function saveReq(id){
+let reqFiles=[];
+function drawFiles(){$('#fFiles').innerHTML=reqFiles.map((f,k)=>`<span class="tag">📎 ${esc(f.name)} <a href="#" onclick="reqFiles.splice(${k},1);drawFiles();return false" style="color:var(--bad);text-decoration:none">✕</a></span>`).join('')||'<span style="color:var(--sub)">첨부된 파일이 없습니다.</span>'}
+const toB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+async function saveReq(id){
   const r=getRole();const teams=[...document.querySelectorAll('.fTeam:checked')].map(x=>x.value);
   const req={ID:id||'',부서:r.부서,제목:$('#fTitle').value.trim(),요청부서:$('#fFrom').value.trim(),마감일:$('#fDue').value,양식위치:$('#fForm').value.trim(),제출위치:$('#fSub').value.trim(),대상팀:teams.join(','),안내:$('#fMemo').value.trim(),등록자:roleLabel(r)};
   if(!req.제목||!req.마감일){toast('제목과 마감일을 입력해 주세요');return}
   if(!teams.length){toast('대상 팀을 하나 이상 선택해 주세요');return}
-  closeModal('reqModal');act('req_save',{req});
+  const ups=[...$('#fUp').files];
+  if(ups.some(f=>f.size>10*1024*1024)){toast('10MB가 넘는 파일이 있습니다. NAS 경로로 안내해 주세요');return}
+  try{
+    for(const f of ups){toast(`파일 올리는 중… ${f.name}`);const res=await api('upload',{name:f.name,mime:f.type,data:await toB64(f)},true);reqFiles.push(res)}
+    req.양식파일=JSON.stringify(reqFiles);
+    closeModal('reqModal');await api('req_save',{req});
+  }catch(e){toast('실패: '+e.message)}
 }
 
 if(SHEET_URL)document.getElementById('editBtn').style.display='';

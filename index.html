@@ -82,6 +82,35 @@ button.p{border:0;background:var(--main);color:#fff;border-radius:8px;padding:9p
 .team tr.off td{color:#aaa}
 .team tr.hit td{background:#fff6cc}
 @media print{.org .bar{display:none}.org{position:static;display:block}body>*:not(.org){display:none!important}.teams{grid-template-columns:repeat(3,1fr)}.team{break-inside:avoid}}
+.cbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.cbar .who{font-weight:600}.cbar .seg{display:flex;gap:4px}
+.req .prog{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--sub)}
+.pbar{position:relative;flex:0 0 220px;height:8px;background:#eceff3;border-radius:99px;overflow:hidden;display:flex}
+.pbar i{display:block;height:100%;background:var(--ok)}.pbar i.sub{background:#8fb3ea}
+.paths{margin-top:10px;font-size:13px;display:grid;gap:4px}.paths b{color:var(--sub);font-weight:500;margin-right:4px}
+.paths code{background:#f3f4f6;padding:2px 6px;border-radius:4px;font-size:12px}
+.trows{margin-top:12px;border-top:1px solid var(--line)}
+.trow{border-bottom:1px solid #f0f1f3;padding:8px 0}.trow.mine{background:#fbfdff}
+.tline{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tname{width:110px;font-weight:600;font-size:14px}
+.steps{display:flex;align-items:center;font-size:12px;color:#9aa1ab}
+.st{display:flex;align-items:center;gap:4px}.st b{width:12px;height:12px;border-radius:50%;border:2px solid #c9ced6;background:#fff;display:inline-block}
+.st.on{color:var(--text)}.st.on b{background:var(--main);border-color:var(--main)}.st.cur{font-weight:700}
+.steps em{width:26px;height:2px;background:#c9ced6;margin:0 6px;display:inline-block}.steps em.on{background:var(--main)}
+.ttime{font-size:12px;color:var(--sub);min-width:120px}.tbtn{margin-left:auto;display:flex;gap:6px}
+button.p.sm{padding:5px 12px;font-size:13px}.cbtn{font-size:12px}
+.cms{margin:8px 0 2px 122px;background:#f7f9fc;border-radius:8px;padding:8px 10px}
+.cm{font-size:13px;padding:4px 0;border-bottom:1px dashed #e3e6eb}.cm b{font-size:12px}.cm span{font-size:11px;color:var(--sub)}
+.cmin{display:flex;gap:6px;margin-top:6px}.cmin input{flex:1;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px}
+.fl{display:block;font-size:13px;color:var(--sub);margin-top:10px}.fl input:not([type=radio]):not([type=checkbox]),.fl select,.fl textarea{display:block;width:100%;margin-top:4px;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;color:var(--text);font-family:inherit}
+.fl>span{display:block;margin-top:6px;color:var(--text)}
+@media(max-width:760px){.cms{margin-left:0}.tname{width:auto}}
+.card.prog{border-top:5px solid var(--dc,#c9ced6)}
+.dtag{font-size:12px;padding:2px 8px;border-radius:999px;color:#fff;background:var(--dc,#888)}
+.depts{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 16px;align-items:center;font-size:13px;color:var(--sub)}
+.dchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:6px}
+.dchip i{width:10px;height:10px;border-radius:50%;background:var(--dc);display:inline-block}
+.dchip.on{border-color:var(--dc);background:color-mix(in srgb,var(--dc) 12%,#fff);font-weight:600}
 @media print{header,.search,.chips,.list,.noprint,.banner{display:none!important}.two{display:block}body{background:#fff}.card{border:0}}
 </style>
 </head>
@@ -90,6 +119,7 @@ button.p{border:0;background:var(--main);color:#fff;border-radius:8px;padding:9p
   <h1>🧭 업무 내비게이션</h1>
   <div class="tabs">
     <button class="tab on" data-tab="A">민원 응대</button>
+    <button class="tab" data-tab="C">📥 자료 취합</button>
     <button class="tab" data-tab="B" style="display:none">행정업무 가이드</button><!-- 행정업무 가이드: 검수 후 style="display:none" 지우면 다시 보임 -->
   </div>
   <div class="status"><button class="p" style="padding:6px 12px" onclick="openOrg()">📋 직제표</button><span id="srcLabel"></span><button class="s" id="editBtn" style="display:none" onclick="window.open(SHEET_URL,'_blank')">✏️ 수정</button><button class="s" onclick="reload(true)">새로고침</button><button class="s" onclick="openSettings()">설정</button></div>
@@ -104,6 +134,7 @@ button.p{border:0;background:var(--main);color:#fff;border-radius:8px;padding:9p
       <input id="q" placeholder="문의 키워드를 입력해 주세요 (예: 가게 월세, 대출, 수출 물류비)" autocomplete="off">
     </div>
     <div class="chips" id="cats"></div>
+    <div class="depts" id="depts"></div>
     <div id="resA"></div>
   </section>
 
@@ -115,6 +146,7 @@ button.p{border:0;background:var(--main);color:#fff;border-radius:8px;padding:9p
       <div id="resB"><div class="empty">왼쪽에서 업무를 선택해 주세요.</div></div>
     </div>
   </section>
+  <section id="tabC" style="display:none"><div id="collectBody"></div></section>
 </main>
 
 <div class="modal" id="settings"><div class="box">
@@ -128,6 +160,8 @@ button.p{border:0;background:var(--main);color:#fff;border-radius:8px;padding:9p
   </div>
 </div></div>
 <div class="org" id="org"><div class="bar"><h2>📋 직제표</h2><input id="orgQ" placeholder="이름·팀·내선 찾기" oninput="renderOrg()"><span id="orgInfo" style="font-size:13px;color:var(--sub)"></span><span style="margin-left:auto;display:flex;gap:8px"><button class="s" onclick="window.print()">인쇄</button><button class="p" onclick="closeOrg()">닫기</button></span></div><div class="wrap" id="orgBody"></div></div>
+<div class="modal" id="roleModal"><div class="box" id="roleBox"></div></div>
+<div class="modal" id="reqModal"><div class="box" id="reqBox" style="width:min(560px,94vw);max-height:90vh;overflow:auto"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -231,7 +265,7 @@ function fullTel(x){x=String(x||'').trim();if(!x)return '';if(/^\d{4}$/.test(x))
 function telLink(x){const f=fullTel(x);return f?`<a class="tel" href="tel:${esc(f.replace(/[^\d]/g,''))}">${esc(f)}</a>`:'<span class="tag warn">연락처 미등록</span>'}
 function render(){$('#srcLabel').textContent='데이터: '+SRC;
   $('#banner').innerHTML=SCRIPT_URL?'':'<div class="banner">미리보기 모드입니다. 내장 기본 데이터로 동작하며, 담당자 이름·이메일은 비어 있습니다.</div>';
-  renderCats();searchA();renderTaskList();}
+  renderCats();renderDepts();searchA();renderTaskList();renderCollect();}
 
 /* ============ A. 민원 응대 ============ */
 let catSel='';
@@ -251,7 +285,7 @@ function score(q,toks,fields){
 }
 function searchA(){
   const raw=$('#q').value.trim();const q=norm(raw);const toks=raw.split(/\s+/).map(norm).filter(t=>t.length>=2);
-  let list=DB.사업.filter(p=>!catSel||p.분류===catSel);
+  let list=DB.사업.filter(p=>(!catSel||p.분류===catSel)&&(!deptSel||deptOf(p)===deptSel));
   let others=[];
   if(q){
     list=list.map(p=>({p,s:score(q,toks,[p.사업명,p.검색어,p.분류,p.담당팀,p.담당자,p.비고])})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>x.p);
@@ -269,6 +303,17 @@ function searchA(){
   }
   $('#resA').innerHTML=h;
 }
+
+/* 부서 색상 (사업 카드 상단 띠·부서 표시) */
+const DEPT_COLORS={'기업지원부':'#1f5fbf','창업지원부':'#17a673','일자리지원부':'#e67e22','경영전략실':'#7b5cc4','외국인통합지원센터':'#0e9aa7','윤리경영관':'#6b7280'};
+let deptSel='';
+function deptOf(p){const t=teamInfo(p.담당팀);return t?t.상위부서:(DEPT_COLORS[p.담당팀]?p.담당팀:'')}
+function deptColor(d){return DEPT_COLORS[d]||'#9aa1ab'}
+function renderDepts(){const el=document.getElementById('depts');if(!el)return;
+  const ds=[...new Set(DB.사업.map(deptOf).filter(Boolean))].sort((a,b)=>Object.keys(DEPT_COLORS).indexOf(a)-Object.keys(DEPT_COLORS).indexOf(b));
+  el.innerHTML='<span>부서</span>'+ds.map(d=>`<span class="dchip ${deptSel===d?'on':''}" style="--dc:${deptColor(d)}" data-d="${esc(d)}"><i></i>${esc(d)}</span>`).join('');}
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.dchip');if(!c)return;deptSel=deptSel===c.dataset.d?'':c.dataset.d;renderDepts();searchA()});
+
 function teamInfo(name){return DB.팀.find(t=>norm(t.팀명)===norm(name))}
 const staffList=()=>(DB.직원||[]).filter(x=>x.비고!=='휴직');
 const digits=x=>String(x||'').replace(/[^\d]/g,'');
@@ -288,7 +333,8 @@ function cardProg(p){
   const alt=p.대체담당자?`${esc(p.대체담당자)} ${esc(fullTel(p.대체내선))}`:(p.내선&&lead&&!leadIsWho?`팀장 ${esc(lead.이름)} ${esc(lead.내선)}`:'');
   const telHtml=p.내선?telLink(p.내선):(lead?`${telLink(lead.내선)} <span class="tag warn">팀장 번호</span>`:telLink(''));
   const mism=ppl.length&&!ppl.some(x=>norm(x.팀).startsWith(norm(p.담당팀)))&&!/부$/.test(p.담당팀)?`<div class="note">⚠ 이 번호는 직제표상 ${esc(ppl[0].팀)} ${esc(ppl[0].이름)} 번호입니다</div>`:'';
-  return `<div class="card"><div class="top"><span class="name">${esc(p.사업명)}</span><span class="tag">${esc(p.분류)}</span>${statusTag(p.접수상태)}${p.접수기간?`<span class="tag">${esc(p.접수기간)}</span>`:''}</div>
+  const dp=deptOf(p);
+  return `<div class="card prog" style="--dc:${deptColor(dp)}"><div class="top"><span class="name">${esc(p.사업명)}</span>${dp?`<span class="dtag" style="--dc:${deptColor(dp)}">${esc(dp)}</span>`:''}<span class="tag">${esc(p.분류)}</span>${statusTag(p.접수상태)}${p.접수기간?`<span class="tag">${esc(p.접수기간)}</span>`:''}</div>
   <div class="body"><div><div class="grid">
    <div class="k">담당</div><div><b>${esc(p.담당팀)}</b>${t?` <span style="color:var(--sub)">(${esc(t.상위부서)})</span>`:''}${who?' · '+esc(who):''}</div>
    <div class="k">전화</div><div>${telHtml} ${p.비고?`<span style="font-size:13px;color:var(--sub)">${esc(p.비고)}</span>`:''}</div>
@@ -362,7 +408,7 @@ function renderGuide(r){
 /* ============ 탭·설정 ============ */
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
-  $('#tabA').style.display=b.dataset.tab==='A'?'':'none';$('#tabB').style.display=b.dataset.tab==='B'?'':'none';
+  $('#tabA').style.display=b.dataset.tab==='A'?'':'none';$('#tabB').style.display=b.dataset.tab==='B'?'':'none';$('#tabC').style.display=b.dataset.tab==='C'?'':'none';if(b.dataset.tab==='C')openCollect();
   if(b.dataset.tab==='A')$('#q').focus();
 }));
 function openSettings(){$('#setKey').value=getKey();$('#settings').classList.add('on')}
@@ -406,6 +452,143 @@ function renderOrg(){
   $('#orgBody').innerHTML=h||'<div class="empty">찾는 직원이 없습니다.</div>';
   $('#orgInfo').textContent=`대표 ${MAIN_TEL} · 기준: ${SRC}`;
 }
+/* ============ 자료 취합 ============
+   COLLECT_DEPTS: 자료 취합을 쓰는 부서. 전사 확장 시 부서명을 추가 (예: ['기업지원부','경영전략실','창업지원부','일자리지원부'])
+   팀 목록은 구글 시트 '팀' 탭의 상위부서 기준으로 자동 구성 */
+const COLLECT_DEPTS = ['기업지원부'];
+const STAGES = ['미제출','제출','확인완료'];
+const LS_ROLE = 'nav_role';
+let collectFilter = '진행';
+function getRole(){try{return JSON.parse(localStorage.getItem(LS_ROLE)||'null')}catch(e){return null}}
+function setRole(r){try{localStorage.setItem(LS_ROLE,JSON.stringify(r))}catch(e){}}
+function teamsOf(dept){return (DB.팀||[]).filter(t=>t.상위부서===dept).map(t=>t.팀명)}
+function roleLabel(r){return r.역할==='간사'?`${r.부서} 간사${r.이름?' '+r.이름:''}`:`${r.팀}${r.이름?' '+r.이름:''}`}
+function ddayInfo(s){
+  const m=String(s||'').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);if(!m)return {t:'',c:''};
+  const d=new Date(+m[1],+m[2]-1,+m[3]);const t=new Date();t.setHours(0,0,0,0);
+  const n=Math.round((d-t)/864e5);
+  return n<0?{t:`D+${-n} 지남`,c:'bad'}:n===0?{t:'D-day',c:'bad'}:{t:'D-'+n,c:n<=3?'warn':''};
+}
+function openCollect(){if(!getRole())openRole();renderCollect()}
+function openRole(){
+  const r=getRole()||{부서:COLLECT_DEPTS[0],역할:'팀원',팀:'',이름:''};
+  const dSel=COLLECT_DEPTS.map(d=>`<option ${d===r.부서?'selected':''}>${esc(d)}</option>`).join('');
+  $('#roleBox').innerHTML=`<h3 style="margin-top:0">사용자 선택</h3>
+  <div style="font-size:14px;color:var(--sub)">이 PC에서 한 번만 선택하시면 됩니다. 언제든 바꿀 수 있습니다.</div>
+  <label class="fl">부서<select id="rDept">${dSel}</select></label>
+  <label class="fl">역할<span><label><input type="radio" name="rRole" value="팀원" ${r.역할!=='간사'?'checked':''}> 팀원</label> &nbsp; <label><input type="radio" name="rRole" value="간사" ${r.역할==='간사'?'checked':''}> 부서 간사</label></span></label>
+  <label class="fl" id="rTeamWrap">팀<select id="rTeam"></select></label>
+  <label class="fl">이름<input id="rName" value="${esc(r.이름)}" placeholder="코멘트에 표시됩니다 (선택)"></label>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="s" onclick="closeModal('roleModal')">닫기</button><button class="p" onclick="saveRole()">저장</button></div>`;
+  const fillTeams=()=>{const d=$('#rDept').value;$('#rTeam').innerHTML=teamsOf(d).map(t=>`<option ${t===r.팀?'selected':''}>${esc(t)}</option>`).join('');
+    $('#rTeamWrap').style.display=document.querySelector('input[name=rRole]:checked').value==='간사'?'none':''};
+  $('#rDept').onchange=fillTeams;document.querySelectorAll('input[name=rRole]').forEach(x=>x.onchange=fillTeams);fillTeams();
+  $('#roleModal').classList.add('on');
+}
+function saveRole(){const 역할=document.querySelector('input[name=rRole]:checked').value;
+  setRole({부서:$('#rDept').value,역할,팀:역할==='간사'?'':$('#rTeam').value,이름:$('#rName').value.trim()});closeModal('roleModal');renderCollect()}
+function closeModal(id){$('#'+id).classList.remove('on')}
+
+async function api(action,payload){
+  if(!SCRIPT_URL){localApply(action,payload);renderCollect();return}
+  toast('저장 중입니다…');
+  const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:getKey(),action},payload))});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'저장 실패');
+  await reload(true);toast('저장했습니다');
+}
+async function act(action,payload){try{await api(action,payload)}catch(e){toast('실패: '+e.message)}}
+function nowStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function localApply(a,p){ // 미리보기(시트 미연결)용
+  DB.자료요청=DB.자료요청||[];DB.제출현황=DB.제출현황||[];DB.코멘트=DB.코멘트||[];
+  if(a==='req_save'){let r=p.req;if(!r.ID){r=Object.assign({},r,{ID:'R'+Date.now(),등록일:nowStr(),상태:'진행'});DB.자료요청.push(r)}else{const o=DB.자료요청.find(x=>x.ID===r.ID);Object.assign(o,r)}
+    r.대상팀.split(',').filter(Boolean).forEach(t=>{if(!DB.제출현황.some(x=>x.요청ID===r.ID&&x.팀===t))DB.제출현황.push({요청ID:r.ID,팀:t,단계:'미제출',제출시각:'',확인시각:'',보완요청:''})})}
+  if(a==='req_stage'){const s=DB.제출현황.find(x=>x.요청ID===p.id&&x.팀===p.team);
+    if(p.stage==='제출')Object.assign(s,{단계:'제출',제출시각:nowStr(),확인시각:'',보완요청:''});
+    if(p.stage==='확인완료')Object.assign(s,{단계:'확인완료',확인시각:nowStr()});
+    if(p.stage==='미제출')Object.assign(s,{단계:'미제출',제출시각:'',확인시각:'',보완요청:''});
+    if(p.stage==='보완요청')Object.assign(s,{단계:'미제출',확인시각:'',보완요청:'Y'});
+    if(p.comment)DB.코멘트.push({요청ID:p.id,팀:p.team,작성자:p.by,시각:nowStr(),내용:p.comment})}
+  if(a==='req_state')DB.자료요청.find(x=>x.ID===p.id).상태=p.state;
+  if(a==='comment')DB.코멘트.push({요청ID:p.id,팀:p.team,작성자:p.by,시각:nowStr(),내용:p.text});
+}
+
+function renderCollect(){
+  const box=$('#collectBody');if(!box)return;const r=getRole();
+  if(!r){box.innerHTML='<div class="empty">사용자를 선택해 주세요. <button class="p" onclick="openRole()">사용자 선택</button></div>';return}
+  const reqs=(DB.자료요청||[]).filter(x=>x.부서===r.부서&&x.상태!=='삭제');
+  const st=DB.제출현황||[],cm=DB.코멘트||[];
+  const list=reqs.filter(x=>collectFilter==='전체'||x.상태===collectFilter)
+    .sort((a,b)=>String(a.마감일).localeCompare(String(b.마감일)));
+  const cnt=s=>reqs.filter(x=>x.상태===s).length;
+  let h=`<div class="cbar"><span class="who">👤 ${esc(roleLabel(r))}</span><button class="s" onclick="openRole()">사용자 변경</button>
+    <span class="seg">${['진행','완료','전체'].map(f=>`<button class="chip ${f===collectFilter?'on':''}" onclick="collectFilter='${f}';renderCollect()">${f}${f!=='전체'?' '+cnt(f):''}</button>`).join('')}</span>
+    ${r.역할==='간사'?`<button class="p" style="margin-left:auto" onclick="openReq()">+ 요청 등록</button>`:''}</div>`;
+  if(!list.length)h+=`<div class="empty">${collectFilter==='진행'?'진행 중인 요청이 없습니다.':'해당하는 요청이 없습니다.'}</div>`;
+  list.forEach(q=>{
+    const teams=String(q.대상팀||'').split(',').map(s=>s.trim()).filter(Boolean);
+    const rows=teams.map(t=>st.find(x=>x.요청ID===q.ID&&x.팀===t)||{요청ID:q.ID,팀:t,단계:'미제출'});
+    const done=rows.filter(x=>x.단계==='확인완료').length,sub=rows.filter(x=>x.단계==='제출').length;
+    const dd=ddayInfo(q.마감일);const isG=r.역할==='간사';
+    h+=`<div class="card req"><div class="top"><span class="name">${esc(q.제목)}</span>${q.요청부서?`<span class="tag">${esc(q.요청부서)} 요청</span>`:''}
+      <span class="tag ${q.상태==='완료'?'ok':dd.c}">${q.상태==='완료'?'완료':'마감 '+esc(q.마감일)+' · '+dd.t}</span>
+      ${isG?`<span style="margin-left:auto;display:flex;gap:6px"><button class="s" onclick="openReq('${q.ID}')">수정</button>
+        ${q.상태==='완료'?`<button class="s" onclick="act('req_state',{id:'${q.ID}',state:'진행'})">다시 진행</button>`:`<button class="s" onclick="act('req_state',{id:'${q.ID}',state:'완료'})">완료 처리</button>`}
+        <button class="s" onclick="if(confirm('이 요청을 삭제할까요? (시트에는 상태만 삭제로 남습니다)'))act('req_state',{id:'${q.ID}',state:'삭제'})">삭제</button></span>`:''}</div>
+      <div class="prog"><div class="pbar"><i style="width:${teams.length?done/teams.length*100:0}%"></i><i class="sub" style="width:${teams.length?sub/teams.length*100:0}%"></i></div><span>확인완료 ${done}/${teams.length} · 제출 ${sub}</span></div>
+      <div class="paths">${q.양식위치?`<div><b>양식 위치</b> <code>${esc(q.양식위치)}</code> <button class="s" data-copy="${esc(q.양식위치)}">경로 복사</button></div>`:''}
+        ${q.제출위치?`<div><b>제출 위치</b> <code>${esc(q.제출위치)}</code> <button class="s" data-copy="${esc(q.제출위치)}">경로 복사</button></div>`:''}</div>
+      ${q.안내?`<div class="info" style="margin-top:8px"><b>📌 안내</b>${esc(q.안내)}</div>`:''}
+      <div class="trows">${rows.map(s=>teamRow(q,s,r,cm)).join('')}</div>
+      <div style="font-size:12px;color:var(--sub);margin-top:6px">등록 ${esc(q.등록일)}${q.등록자?' · '+esc(q.등록자):''}</div></div>`;
+  });
+  box.innerHTML=h;
+}
+function teamRow(q,s,r,cm){
+  const i=Math.max(0,STAGES.indexOf(s.단계));const mine=r.역할==='팀원'&&r.팀===s.팀,isG=r.역할==='간사';
+  const by=roleLabel(r);const cs=cm.filter(c=>c.요청ID===q.ID&&c.팀===s.팀);const key=q.ID+'|'+s.팀;
+  const steps=STAGES.map((n,k)=>`<span class="st ${k<=i?'on':''} ${k===i?'cur':''}"><b></b>${n}</span>${k<2?`<em class="${k<i?'on':''}"></em>`:''}`).join('');
+  const time=s.단계==='확인완료'?'✅ '+s.확인시각:s.단계==='제출'?'📤 '+s.제출시각:'';
+  let btn='';
+  if(q.상태!=='완료'){
+    if(mine&&s.단계==='미제출')btn=`<button class="p sm" onclick="act('req_stage',{id:'${q.ID}',team:'${esc(s.팀)}',stage:'제출',by:'${esc(by)}'})">제출 완료</button>`;
+    if(mine&&s.단계==='제출')btn=`<button class="s" onclick="act('req_stage',{id:'${q.ID}',team:'${esc(s.팀)}',stage:'미제출',by:'${esc(by)}'})">제출 취소</button>`;
+    if(isG&&s.단계==='제출')btn=`<button class="p sm" onclick="act('req_stage',{id:'${q.ID}',team:'${esc(s.팀)}',stage:'확인완료',by:'${esc(by)}'})">확인완료</button> <button class="s" onclick="askFix('${q.ID}','${esc(s.팀)}')">보완요청</button>`;
+    if(isG&&s.단계==='확인완료')btn=`<button class="s" onclick="act('req_stage',{id:'${q.ID}',team:'${esc(s.팀)}',stage:'제출',by:'${esc(by)}'})">확인 취소</button>`;
+  }
+  return `<div class="trow ${mine?'mine':''}"><div class="tline"><span class="tname">${esc(s.팀)}</span><span class="steps">${steps}</span>
+    ${s.보완요청==='Y'&&s.단계==='미제출'?'<span class="tag bad">보완요청</span>':''}<span class="ttime">${esc(time)}</span>
+    <span class="tbtn">${btn}</span><button class="s cbtn" onclick="toggleCm('${esc(key)}')">💬 ${cs.length||''}</button></div>
+    <div class="cms" id="cm_${esc(key)}" style="display:${openCm.has(key)?'':'none'}">${cs.map(c=>`<div class="cm"><b>${esc(c.작성자)}</b> <span>${esc(c.시각)}</span><div>${esc(c.내용)}</div></div>`).join('')||'<div class="cm" style="color:var(--sub)">코멘트가 없습니다.</div>'}
+    <div class="cmin"><input placeholder="비고(코멘트)를 입력해 주세요" onkeydown="if(event.key==='Enter'&&!event.isComposing)sendCm(this,'${q.ID}','${esc(s.팀)}')"><button class="s" onclick="sendCm(this.previousElementSibling,'${q.ID}','${esc(s.팀)}')">등록</button></div></div></div>`;
+}
+const openCm=new Set();
+function toggleCm(k){openCm.has(k)?openCm.delete(k):openCm.add(k);const el=document.getElementById('cm_'+k);if(el)el.style.display=openCm.has(k)?'':'none'}
+function sendCm(inp,id,team){const t=inp.value.trim();if(!t)return;openCm.add(id+'|'+team);act('comment',{id,team,by:roleLabel(getRole()),text:t})}
+function askFix(id,team){const why=prompt(team+' 보완요청 사유를 입력해 주세요');if(why===null)return;openCm.add(id+'|'+team);
+  act('req_stage',{id,team,stage:'보완요청',by:roleLabel(getRole()),comment:'[보완요청] '+(why||'사유 미기재')})}
+function openReq(id){
+  const r=getRole();const q=id?(DB.자료요청||[]).find(x=>x.ID===id):{};
+  const sel=String(q.대상팀||teamsOf(r.부서).join(',')).split(',');
+  $('#reqBox').innerHTML=`<h3 style="margin-top:0">${id?'요청 수정':'요청 등록'}</h3>
+  <label class="fl">제목 *<input id="fTitle" value="${esc(q.제목||'')}" placeholder="예: 2027년 주요업무계획 부서 자료"></label>
+  <div style="display:flex;gap:10px"><label class="fl" style="flex:1">요청부서<input id="fFrom" list="fromList" value="${esc(q.요청부서||'')}" placeholder="예: 경영지원팀"></label>
+  <label class="fl" style="flex:1">마감일 *<input id="fDue" type="date" value="${esc(q.마감일||'')}"></label></div>
+  <datalist id="fromList"><option>경영지원팀</option><option>경영전략실</option><option>신규사업TF팀</option><option>윤리경영관</option></datalist>
+  <label class="fl">양식 위치 (NAS 경로)<input id="fForm" value="${esc(q.양식위치||'')}" placeholder="\\\\192.168.10.70\\…"></label>
+  <label class="fl">제출 위치 (NAS 경로)<input id="fSub" value="${esc(q.제출위치||'')}" placeholder="\\\\192.168.10.70\\…"></label>
+  <div class="fl">대상 팀<span>${teamsOf(r.부서).map(t=>`<label style="margin-right:12px"><input type="checkbox" class="fTeam" value="${esc(t)}" ${sel.includes(t)?'checked':''}> ${esc(t)}</label>`).join('')}</span></div>
+  <label class="fl">안내 (작성 요령 등)<textarea id="fMemo" rows="4">${esc(q.안내||'')}</textarea></label>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="s" onclick="closeModal('reqModal')">닫기</button><button class="p" onclick="saveReq('${id||''}')">저장</button></div>`;
+  $('#reqModal').classList.add('on');setTimeout(()=>$('#fTitle').focus(),50);
+}
+function saveReq(id){
+  const r=getRole();const teams=[...document.querySelectorAll('.fTeam:checked')].map(x=>x.value);
+  const req={ID:id||'',부서:r.부서,제목:$('#fTitle').value.trim(),요청부서:$('#fFrom').value.trim(),마감일:$('#fDue').value,양식위치:$('#fForm').value.trim(),제출위치:$('#fSub').value.trim(),대상팀:teams.join(','),안내:$('#fMemo').value.trim(),등록자:roleLabel(r)};
+  if(!req.제목||!req.마감일){toast('제목과 마감일을 입력해 주세요');return}
+  if(!teams.length){toast('대상 팀을 하나 이상 선택해 주세요');return}
+  closeModal('reqModal');act('req_save',{req});
+}
+
 if(SHEET_URL)document.getElementById('editBtn').style.display='';
 reload(false);$('#q').focus();
 </script>

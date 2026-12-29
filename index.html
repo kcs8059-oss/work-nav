@@ -132,6 +132,9 @@ body{padding-left:220px}
 @media(max-width:1100px){body{padding-left:68px}#side{width:68px;padding:14px 8px}#side .brand span,#side .nav span,#side .src{display:none}#side .nav{justify-content:center;padding:11px 0;position:relative}#side .badge{position:absolute;top:2px;right:2px;padding:0 5px;font-size:10px}}
 @media(max-width:760px){body{padding-left:0;padding-top:56px}#side{bottom:auto;right:0;width:auto;height:56px;flex-direction:row;padding:6px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}#side .brand,#side .sp,#side .src{display:none}#side .nav{width:auto;flex:0 0 auto;padding:8px 12px}}
 @media print{#side{display:none}body{padding:0}}
+.org{left:220px!important}
+@media(max-width:1100px){.org{left:68px!important}}
+@media(max-width:760px){.org{left:0!important;top:56px!important}}
 @media print{header,.search,.chips,.list,.noprint,.banner{display:none!important}.two{display:block}body{background:#fff}.card{border:0}}
 </style>
 </head>
@@ -141,7 +144,7 @@ body{padding-left:220px}
   <button class="tab nav" data-tab="C" title="자료 취합"><i>📥</i><span>자료 취합</span><b class="badge" id="badgeC"></b></button>
   <button class="tab nav" data-tab="A" title="민원 응대"><i>📞</i><span>민원 응대</span></button>
   <button class="tab nav" data-tab="B" title="행정업무 가이드" style="display:none"><i>📑</i><span>행정업무 가이드</span></button><!-- 행정업무 가이드: 검수 후 style="display:none" 지우면 다시 보임 -->
-  <button class="nav" onclick="openOrg()" title="직제표"><i>📋</i><span>직제표</span></button>
+  <button class="nav" id="navOrg" onclick="openOrg()" title="직제표"><i>📋</i><span>직제표</span></button>
   <div class="sp"></div>
   <button class="nav" id="editBtn" style="display:none" onclick="window.open(SHEET_URL,'_blank')" title="데이터 수정"><i>✏️</i><span>데이터 수정</span></button>
   <button class="nav" onclick="reload(true)" title="새로고침"><i>🔄</i><span>새로고침</span></button>
@@ -430,7 +433,7 @@ function renderGuide(r){
 }
 
 /* ============ 탭·설정 ============ */
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{closeOrg();
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
   $('#tabA').style.display=b.dataset.tab==='A'?'':'none';$('#tabB').style.display=b.dataset.tab==='B'?'':'none';$('#tabC').style.display=b.dataset.tab==='C'?'':'none';if(b.dataset.tab==='C')openCollect();
   if(b.dataset.tab==='A')$('#q').focus();
@@ -450,8 +453,8 @@ async function seedSheet(){
 
 /* ============ 직제표 ============ */
 const DEPT_ORDER=['원장','윤리경영관','경영전략실','기업지원부','창업지원부','일자리지원부','외국인통합지원센터'];
-function openOrg(){document.getElementById('org').classList.add('on');document.body.style.overflow='hidden';renderOrg();setTimeout(()=>$('#orgQ').focus(),50)}
-function closeOrg(){document.getElementById('org').classList.remove('on');document.body.style.overflow=''}
+function openOrg(){document.getElementById('org').classList.add('on');document.querySelectorAll('#side .tab').forEach(x=>x.classList.remove('on'));$('#navOrg').classList.add('on');document.body.style.overflow='hidden';renderOrg();setTimeout(()=>$('#orgQ').focus(),50)}
+function closeOrg(){if(!document.getElementById('org').classList.contains('on'))return;document.getElementById('org').classList.remove('on');$('#navOrg').classList.remove('on');const v=['A','B','C'].find(k=>$('#tab'+k).style.display!=='none');if(v)document.querySelector('#side .tab[data-tab='+v+']').classList.add('on');document.body.style.overflow=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOrg()});
 function renderOrg(){
   const all=DB.직원||[];const q=norm($('#orgQ').value);
@@ -495,7 +498,7 @@ function ddayInfo(s){
   const n=Math.round((d-t)/864e5);
   return n<0?{t:`D+${-n} 지남`,c:'bad'}:n===0?{t:'D-day',c:'bad'}:{t:'D-'+n,c:n<=3?'warn':''};
 }
-function openCollect(){if(!getRole())openRole();renderCollect()}
+function openCollect(){renderCollect()}
 function openRole(){
   const r=getRole()||{부서:COLLECT_DEPTS[0],역할:'팀원',팀:'',이름:''};
   const dSel=COLLECT_DEPTS.map(d=>`<option ${d===r.부서?'selected':''}>${esc(d)}</option>`).join('');
@@ -547,7 +550,8 @@ function updateBadge(){const el=document.getElementById('badgeC');if(!el)return;
   el.textContent=n;el.style.display=n?'inline-block':'none';el.parentNode.title='자료 취합'+(tip?' · '+tip:'')}
 function renderCollect(){
   updateBadge();const box=$('#collectBody');if(!box)return;const r=getRole();
-  if(!r){box.innerHTML='<div class="empty">사용자를 선택해 주세요. <button class="p" onclick="openRole()">사용자 선택</button></div>';return}
+  if(!r){box.innerHTML='<div class="empty">사용자를 선택해 주세요. <button class="p" onclick="openRole()">사용자 선택</button></div>';
+    if((DB.팀||[]).length&&$('#tabC').style.display!=='none'&&!$('#roleModal').classList.contains('on')&&!$('#settings').classList.contains('on'))openRole();return}
   const reqs=(DB.자료요청||[]).filter(x=>x.부서===r.부서&&x.상태!=='삭제');
   const st=DB.제출현황||[],cm=DB.코멘트||[];
   const list=reqs.filter(x=>collectFilter==='전체'||x.상태===collectFilter)

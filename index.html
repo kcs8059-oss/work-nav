@@ -116,6 +116,8 @@ button.p.sm{padding:5px 12px;font-size:13px}.cbtn{font-size:12px}
 .files{margin-top:10px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.files b{color:var(--sub);font-weight:500;margin-right:4px}
 .st.fix.on b{background:var(--bad);border-color:var(--bad)}.st.fix.cur{color:var(--bad)}
 #fFiles{display:flex!important;flex-wrap:wrap;gap:6px}
+.final{margin-top:10px;padding:10px 12px;border:1px solid #b7e1c6;background:#effaf3;border-radius:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.final b{color:var(--ok);margin-right:4px}.final small{color:var(--sub);margin-left:auto}
 @media print{header,.search,.chips,.list,.noprint,.banner{display:none!important}.two{display:block}body{background:#fff}.card{border:0}}
 </style>
 </head>
@@ -509,7 +511,7 @@ const LOCAL_FILES={};
 function localApply(a,p){ // 미리보기(시트 미연결)용
   DB.자료요청=DB.자료요청||[];DB.제출현황=DB.제출현황||[];DB.코멘트=DB.코멘트||[];
   if(a==='req_save'){let r=p.req;if(!r.ID){r=Object.assign({},r,{ID:'R'+Date.now(),등록일:nowStr(),상태:'진행'});DB.자료요청.push(r)}else{const o=DB.자료요청.find(x=>x.ID===r.ID);Object.assign(o,r)}
-    r.대상팀.split(',').filter(Boolean).forEach(t=>{if(!DB.제출현황.some(x=>x.요청ID===r.ID&&x.팀===t))DB.제출현황.push({요청ID:r.ID,팀:t,단계:'미제출',제출시각:'',확인시각:'',보완요청:''})})}
+    String(r.대상팀||'').split(',').filter(Boolean).forEach(t=>{if(!DB.제출현황.some(x=>x.요청ID===r.ID&&x.팀===t))DB.제출현황.push({요청ID:r.ID,팀:t,단계:'미제출',제출시각:'',확인시각:'',보완요청:''})})}
   if(a==='req_stage'){const s=DB.제출현황.find(x=>x.요청ID===p.id&&x.팀===p.team);const T={제출:'제출시각',보완요청:'보완요청시각',보완완료:'보완완료시각',확인완료:'확인시각'};
     s.단계=p.stage;if(T[p.stage]&&!p.undo)s[T[p.stage]]=nowStr();if(p.undo&&T[p.undo])s[T[p.undo]]='';
     if(p.stage==='보완요청')s.보완요청='Y';if(p.stage==='미제출')Object.assign(s,{제출시각:'',확인시각:'',보완요청:'',보완요청시각:'',보완완료시각:''});
@@ -538,10 +540,11 @@ function renderCollect(){
     const dd=ddayInfo(q.마감일);const isG=r.역할==='간사';
     h+=`<div class="card req"><div class="top"><span class="name">${esc(q.제목)}</span>${q.요청부서?`<span class="tag">${esc(q.요청부서)} 요청</span>`:''}
       <span class="tag ${q.상태==='완료'?'ok':dd.c}">${q.상태==='완료'?'완료':'마감 '+esc(q.마감일)+' · '+dd.t}</span>
-      ${isG?`<span style="margin-left:auto;display:flex;gap:6px"><button class="s" onclick="openReq('${q.ID}')">수정</button>
+      ${isG?`<span style="margin-left:auto;display:flex;gap:6px"><label class="s" style="border:1px solid var(--ok);color:var(--ok);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px">📦 최종본 올리기<input type="file" multiple style="display:none" onchange="upFinal('${q.ID}',this)"></label><button class="s" onclick="openReq('${q.ID}')">수정</button>
         ${q.상태==='완료'?`<button class="s" onclick="act('req_state',{id:'${q.ID}',state:'진행'})">다시 진행</button>`:`<button class="s" onclick="act('req_state',{id:'${q.ID}',state:'완료'})">완료 처리</button>`}
         <button class="s" onclick="if(confirm('이 요청을 삭제할까요? (시트에는 상태만 삭제로 남습니다)'))act('req_state',{id:'${q.ID}',state:'삭제'})">삭제</button></span>`:''}</div>
       <div class="prog"><div class="pbar"><i style="width:${teams.length?done/teams.length*100:0}%"></i><i class="sub" style="width:${teams.length?sub/teams.length*100:0}%"></i></div><span>확인완료 ${done}/${teams.length} · 확인 대기 ${sub}${fix?` · <b style="color:var(--bad)">보완요청 ${fix}</b>`:''}</span></div>
+      ${finals(q).length?`<div class="final"><b>📦 최종 완료본</b>${finals(q).map((f,k)=>`<button class="s" onclick="dl('${esc(f.id)}','${esc(f.name)}')">⬇ ${esc(f.name)}</button>${isG?`<a href="#" title="목록에서 빼기" onclick="delFinal('${q.ID}',${k});return false" style="color:var(--bad);text-decoration:none;margin-right:6px">✕</a>`:''}`).join('')}<small>${esc(q.최종본등록||'')}</small></div>`:''}
       ${files(q).length?`<div class="files"><b>📎 양식 파일</b>${files(q).map(f=>`<button class="s" onclick="dl('${esc(f.id)}','${esc(f.name)}')">⬇ ${esc(f.name)}</button>`).join('')}</div>`:''}
       <div class="paths">${q.양식위치?`<div><b>양식 위치</b> <code>${esc(q.양식위치)}</code> <button class="s" data-copy="${esc(q.양식위치)}">경로 복사</button></div>`:''}
         ${q.제출위치?`<div><b>제출 위치</b> <code>${esc(q.제출위치)}</code> <button class="s" data-copy="${esc(q.제출위치)}">경로 복사</button></div>`:''}</div>
@@ -580,6 +583,21 @@ function teamRow(q,s,r,cm){
     <div class="cms" id="cm_${esc(key)}" style="display:${openCm.has(key)?'':'none'}">${cs.map(c=>`<div class="cm"><b>${esc(c.작성자)}</b> <span>${esc(c.시각)}</span><div>${esc(c.내용)}</div></div>`).join('')||'<div class="cm" style="color:var(--sub)">코멘트가 없습니다.</div>'}
     <div class="cmin"><input placeholder="비고(코멘트)를 입력해 주세요" onkeydown="if(event.key==='Enter'&&!event.isComposing)sendCm(this,'${q.ID}','${esc(s.팀)}')"><button class="s" onclick="sendCm(this.previousElementSibling,'${q.ID}','${esc(s.팀)}')">등록</button></div></div></div>`;
 }
+
+function finals(q){try{return JSON.parse(q.최종본파일||'[]')}catch(e){return []}}
+async function upFinal(id,inp){
+  const ups=[...inp.files];inp.value='';if(!ups.length)return;
+  if(ups.some(f=>f.size>10*1024*1024)){toast('10MB가 넘는 파일이 있습니다. NAS 경로로 안내해 주세요');return}
+  const q=(DB.자료요청||[]).find(x=>x.ID===id);const list=finals(q);
+  try{for(const f of ups){toast(`최종본 올리는 중… ${f.name}`);list.push(await api('upload',{name:f.name,mime:f.type,data:await toB64(f)},true))}
+    const done=q.상태!=='완료'&&confirm('최종본을 올렸습니다. 이 요청을 완료 처리할까요?');
+    await api('req_save',{req:{ID:id,최종본파일:JSON.stringify(list),최종본등록:nowStr()}},done);
+    if(done)await api('req_state',{id,state:'완료'});
+  }catch(e){toast('실패: '+e.message)}
+}
+async function delFinal(id,k){const q=(DB.자료요청||[]).find(x=>x.ID===id);const list=finals(q);
+  if(!confirm(`'${list[k].name}' 을(를) 최종본 목록에서 뺄까요?`))return;list.splice(k,1);
+  act('req_save',{req:{ID:id,최종본파일:JSON.stringify(list)}})}
 function files(q){try{return JSON.parse(q.양식파일||'[]')}catch(e){return []}}
 async function dl(id,name){
   try{let d;

@@ -149,8 +149,8 @@ body{padding-left:220px}
 <body>
 <nav id="side">
   <div class="brand">🧭 <span>업무 내비게이션</span></div>
-  <button class="tab nav" data-tab="C" title="자료 취합"><i>📥</i><span>자료 취합</span><b class="badge" id="badgeC"></b></button>
   <button class="tab nav" data-tab="D" title="부서 일정"><i>📅</i><span>부서 일정</span><b class="badge" id="badgeD"></b></button>
+  <button class="tab nav" data-tab="C" title="자료 취합"><i>📥</i><span>자료 취합</span><b class="badge" id="badgeC"></b></button>
   <button class="tab nav" data-tab="A" title="민원 응대"><i>📞</i><span>민원 응대</span></button>
   <button class="tab nav" data-tab="B" title="행정업무 가이드" style="display:none"><i>📑</i><span>행정업무 가이드</span></button><!-- 행정업무 가이드: 검수 후 style="display:none" 지우면 다시 보임 -->
   <button class="nav" id="navOrg" onclick="openOrg()" title="직제표"><i>📋</i><span>직제표</span></button>
@@ -718,7 +718,8 @@ function weekCount(){const t=today0(),w=new Date(t);w.setDate(t.getDate()+6);ret
 function updateEvBadge(){const el=document.getElementById('badgeD');if(!el)return;const n=getRole()&&DB?weekCount():0;el.textContent=n;el.style.display=n?'inline-block':'none';el.parentNode.title='부서 일정'+(n?' · 이번 주 '+n+'건':'')}
 function renderEvents(){
   updateEvBadge();const box=document.getElementById('evBody');if(!box)return;const r=getRole();
-  if(!r){box.innerHTML='<div class="empty">사용자를 선택해 주세요. <button class="p" onclick="openRole()">사용자 선택</button></div>';return}
+  if(!r){box.innerHTML='<div class="empty">사용자를 선택해 주세요. <button class="p" onclick="openRole()">사용자 선택</button></div>';
+    if((DB.팀||[]).length&&$('#tabD').style.display!=='none'&&!$('#roleModal').classList.contains('on')&&!$('#settings').classList.contains('on'))openRole();return}
   const t=today0(),w=new Date(t);w.setDate(t.getDate()+6);
   const all=evList().filter(e=>evFilter==='전체'||e.구분===evFilter);
   const past=all.filter(e=>e._e<t).reverse(),now=all.filter(e=>e._e>=t&&e._s<=t),week=all.filter(e=>e._s>t&&e._s<=w),later=all.filter(e=>e._s>w);
@@ -776,7 +777,7 @@ async function saveEv(id){
 }
 
 if(SHEET_URL)document.getElementById('editBtn').style.display='';
-const START_TAB='C'; // 앱을 열 때 첫 화면 (A=민원 응대, C=자료 취합)
+const START_TAB='D'; // 앱을 열 때 첫 화면 (A=민원 응대, C=자료 취합, D=부서 일정)
 $('#tabA').style.display='none';
 reload(false).then(()=>document.querySelector('.tab[data-tab='+START_TAB+']').click());
 </script>

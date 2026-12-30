@@ -135,6 +135,14 @@ body{padding-left:220px}
 .org{left:220px!important}
 @media(max-width:1100px){.org{left:68px!important}}
 @media(max-width:760px){.org{left:0!important;top:56px!important}}
+#sync{position:fixed;right:16px;bottom:16px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--sub);box-shadow:0 2px 8px rgba(0,0,0,.08);z-index:30}
+.evh{display:flex;align-items:center;gap:6px;margin:18px 0 8px}.evh span{background:#e9edf3;border-radius:999px;padding:0 8px;font-size:12px}.evh.today{color:var(--bad)}
+.card.ev{display:flex;gap:14px;border-left:5px solid var(--dc)}.card.ev.done{opacity:.6}
+.evl{flex:0 0 130px;border-right:1px solid var(--line);padding-right:10px}.evd{font-weight:700;font-size:14px}
+.evdd{display:inline-block;margin-top:6px;font-size:12px;padding:2px 8px;border-radius:999px;background:#eef0f3;color:var(--sub)}.evdd.hot{background:var(--badL);color:var(--bad);font-weight:700}.evdd.warm{background:var(--warnL);color:var(--warn)}
+.evm{flex:1;min-width:0}.evinfo{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:14px;color:var(--text)}
+.evtx{margin-top:8px;font-size:14px;line-height:1.6;white-space:pre-line;color:#333}
+@media(max-width:760px){.card.ev{flex-direction:column}.evl{border:0;flex:auto}}
 @media print{header,.search,.chips,.list,.noprint,.banner{display:none!important}.two{display:block}body{background:#fff}.card{border:0}}
 </style>
 </head>
@@ -142,6 +150,7 @@ body{padding-left:220px}
 <nav id="side">
   <div class="brand">🧭 <span>업무 내비게이션</span></div>
   <button class="tab nav" data-tab="C" title="자료 취합"><i>📥</i><span>자료 취합</span><b class="badge" id="badgeC"></b></button>
+  <button class="tab nav" data-tab="D" title="부서 일정"><i>📅</i><span>부서 일정</span><b class="badge" id="badgeD"></b></button>
   <button class="tab nav" data-tab="A" title="민원 응대"><i>📞</i><span>민원 응대</span></button>
   <button class="tab nav" data-tab="B" title="행정업무 가이드" style="display:none"><i>📑</i><span>행정업무 가이드</span></button><!-- 행정업무 가이드: 검수 후 style="display:none" 지우면 다시 보임 -->
   <button class="nav" id="navOrg" onclick="openOrg()" title="직제표"><i>📋</i><span>직제표</span></button>
@@ -173,6 +182,7 @@ body{padding-left:220px}
       <div id="resB"><div class="empty">왼쪽에서 업무를 선택해 주세요.</div></div>
     </div>
   </section>
+  <section id="tabD" style="display:none"><div id="evBody"></div></section>
   <section id="tabC" style="display:none"><div id="collectBody"></div></section>
 </main>
 
@@ -188,6 +198,7 @@ body{padding-left:220px}
 </div></div>
 <div class="org" id="org"><div class="bar"><h2>📋 직제표</h2><input id="orgQ" placeholder="이름·팀·내선 찾기" oninput="renderOrg()"><span id="orgInfo" style="font-size:13px;color:var(--sub)"></span><span style="margin-left:auto;display:flex;gap:8px"><button class="s" onclick="window.print()">인쇄</button><button class="p" onclick="closeOrg()">닫기</button></span></div><div class="wrap" id="orgBody"></div></div>
 <div class="modal" id="roleModal"><div class="box" id="roleBox"></div></div>
+<div class="modal" id="evModal"><div class="box" id="evBox" style="width:min(560px,94vw);max-height:90vh;overflow:auto"></div></div>
 <div class="modal" id="reqModal"><div class="box" id="reqBox" style="width:min(560px,94vw);max-height:90vh;overflow:auto"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -292,7 +303,7 @@ function fullTel(x){x=String(x||'').trim();if(!x)return '';if(/^\d{4}$/.test(x))
 function telLink(x){const f=fullTel(x);return f?`<a class="tel" href="tel:${esc(f.replace(/[^\d]/g,''))}">${esc(f)}</a>`:'<span class="tag warn">연락처 미등록</span>'}
 function render(){$('#srcLabel').textContent='데이터: '+SRC;
   $('#banner').innerHTML=SCRIPT_URL?'':'<div class="banner">미리보기 모드입니다. 내장 기본 데이터로 동작하며, 담당자 이름·이메일은 비어 있습니다.</div>';
-  renderCats();renderDepts();searchA();renderTaskList();renderCollect();}
+  renderCats();renderDepts();searchA();renderTaskList();renderCollect();renderEvents();}
 
 /* ============ A. 민원 응대 ============ */
 let catSel='';
@@ -435,7 +446,7 @@ function renderGuide(r){
 /* ============ 탭·설정 ============ */
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{closeOrg();
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
-  $('#tabA').style.display=b.dataset.tab==='A'?'':'none';$('#tabB').style.display=b.dataset.tab==='B'?'':'none';$('#tabC').style.display=b.dataset.tab==='C'?'':'none';if(b.dataset.tab==='C')openCollect();
+  $('#tabA').style.display=b.dataset.tab==='A'?'':'none';$('#tabB').style.display=b.dataset.tab==='B'?'':'none';$('#tabC').style.display=b.dataset.tab==='C'?'':'none';if(b.dataset.tab==='C')openCollect();$('#tabD').style.display=b.dataset.tab==='D'?'':'none';if(b.dataset.tab==='D')renderEvents();
   if(b.dataset.tab==='A')$('#q').focus();
 }));
 function openSettings(){$('#setKey').value=getKey();$('#settings').classList.add('on')}
@@ -454,7 +465,7 @@ async function seedSheet(){
 /* ============ 직제표 ============ */
 const DEPT_ORDER=['원장','윤리경영관','경영전략실','기업지원부','창업지원부','일자리지원부','외국인통합지원센터'];
 function openOrg(){document.getElementById('org').classList.add('on');document.querySelectorAll('#side .tab').forEach(x=>x.classList.remove('on'));$('#navOrg').classList.add('on');document.body.style.overflow='hidden';renderOrg();setTimeout(()=>$('#orgQ').focus(),50)}
-function closeOrg(){if(!document.getElementById('org').classList.contains('on'))return;document.getElementById('org').classList.remove('on');$('#navOrg').classList.remove('on');const v=['A','B','C'].find(k=>$('#tab'+k).style.display!=='none');if(v)document.querySelector('#side .tab[data-tab='+v+']').classList.add('on');document.body.style.overflow=''}
+function closeOrg(){if(!document.getElementById('org').classList.contains('on'))return;document.getElementById('org').classList.remove('on');$('#navOrg').classList.remove('on');const v=['A','B','C','D'].find(k=>$('#tab'+k).style.display!=='none');if(v)document.querySelector('#side .tab[data-tab='+v+']').classList.add('on');document.body.style.overflow=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOrg()});
 function renderOrg(){
   const all=DB.직원||[];const q=norm($('#orgQ').value);
@@ -515,15 +526,29 @@ function openRole(){
   $('#roleModal').classList.add('on');
 }
 function saveRole(){const 역할=document.querySelector('input[name=rRole]:checked').value;
-  setRole({부서:$('#rDept').value,역할,팀:역할==='간사'?'':$('#rTeam').value,이름:$('#rName').value.trim()});closeModal('roleModal');renderCollect()}
+  setRole({부서:$('#rDept').value,역할,팀:역할==='간사'?'':$('#rTeam').value,이름:$('#rName').value.trim()});closeModal('roleModal');renderCollect();renderEvents()}
 function closeModal(id){$('#'+id).classList.remove('on')}
 
-async function api(action,payload,noReload){
-  if(!SCRIPT_URL){const r=localApply(action,payload);if(!noReload)renderCollect();return r}
-  toast('저장 중입니다…');
+// 화면 먼저 바꾸고(즉시 반영) 저장은 뒤에서 순서대로 처리
+let writeQ=Promise.resolve(),inflight=0;
+function setSync(on){let el=document.getElementById('sync');if(!el){el=document.createElement('div');el.id='sync';document.body.appendChild(el)}
+  el.textContent='⏳ 저장 중…';el.style.display=on?'':'none'}
+async function post(action,payload){
   const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:getKey(),action},payload))});
-  const j=await r.json();if(!j.ok)throw new Error(j.error||'저장 실패');
-  if(!noReload){await reload(true);toast('저장했습니다');}return j.result;
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'저장 실패');return j.result;
+}
+async function api(action,payload,noReload){
+  if(!SCRIPT_URL){const r=localApply(action,payload);if(!noReload){renderCollect();renderEvents()}return r}
+  const quick=['req_stage','comment','req_state','ev_save','ev_del'].includes(action)||(action==='req_save'&&payload.req&&payload.req.ID);
+  if(quick){
+    localApply(action,payload);renderCollect();renderEvents();inflight++;setSync(true);
+    writeQ=writeQ.then(()=>post(action,payload)).catch(e=>toast('저장 실패: '+e.message+' — 최신 상태로 다시 불러옵니다'))
+      .finally(()=>{inflight--;if(!inflight){setSync(false);reload(true)}});
+    return;
+  }
+  toast('저장 중입니다…');await writeQ;
+  const res=await post(action,payload);
+  if(!noReload){await reload(true);toast('저장했습니다')}return res;
 }
 async function act(action,payload){try{await api(action,payload)}catch(e){toast('실패: '+e.message)}}
 function nowStr(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
@@ -537,6 +562,8 @@ function localApply(a,p){ // 미리보기(시트 미연결)용
     if(p.stage==='보완요청')s.보완요청='Y';if(p.stage==='미제출')Object.assign(s,{제출시각:'',확인시각:'',보완요청:'',보완요청시각:'',보완완료시각:''});
     if(p.comment)DB.코멘트.push({요청ID:p.id,팀:p.team,작성자:p.by,시각:nowStr(),내용:p.comment})}
   if(a==='upload'){const id='F'+Date.now()+Math.random().toString(36).slice(2,6);LOCAL_FILES[id]=p;return {id,name:p.name}}
+  if(a==='ev_save'){DB.일정=DB.일정||[];const o=DB.일정.find(x=>x.ID===p.ev.ID);if(o)Object.assign(o,p.ev);else DB.일정.push(Object.assign({상태:'정상',등록일:nowStr()},p.ev))}
+  if(a==='ev_del'){const o=(DB.일정||[]).find(x=>x.ID===p.id);if(o)o.상태='삭제'}
   if(a==='req_state')DB.자료요청.find(x=>x.ID===p.id).상태=p.state;
   if(a==='comment')DB.코멘트.push({요청ID:p.id,팀:p.team,작성자:p.by,시각:nowStr(),내용:p.text});
 }
@@ -609,7 +636,7 @@ function teamRow(q,s,r,cm){
     <span class="ttime">${esc(time)}</span>
     <span class="tbtn">${btn}</span><button class="s cbtn" onclick="toggleCm('${esc(key)}')">💬 ${cs.length||''}</button></div>
     <div class="cms" id="cm_${esc(key)}" style="display:${openCm.has(key)?'':'none'}">${cs.map(c=>`<div class="cm"><b>${esc(c.작성자)}</b> <span>${esc(c.시각)}</span><div>${esc(c.내용)}</div></div>`).join('')||'<div class="cm" style="color:var(--sub)">코멘트가 없습니다.</div>'}
-    <div class="cmin"><input placeholder="비고(코멘트)를 입력해 주세요" onkeydown="if(event.key==='Enter'&&!event.isComposing)sendCm(this,'${q.ID}','${esc(s.팀)}')"><button class="s" onclick="sendCm(this.previousElementSibling,'${q.ID}','${esc(s.팀)}')">등록</button></div></div></div>`;
+    ${isG||mine?'':'<div class="cm" style="color:var(--sub);font-size:12px">※ 코멘트는 해당 팀과 간사만 작성할 수 있습니다.</div>'}<div class="cmin" style="display:${isG||mine?'':'none'}"><input placeholder="비고(코멘트)를 입력해 주세요" onkeydown="if(event.key==='Enter'&&!event.isComposing)sendCm(this,'${q.ID}','${esc(s.팀)}')"><button class="s" onclick="sendCm(this.previousElementSibling,'${q.ID}','${esc(s.팀)}')">등록</button></div></div></div>`;
 }
 
 function finals(q){try{return JSON.parse(q.최종본파일||'[]')}catch(e){return []}}
@@ -673,6 +700,79 @@ async function saveReq(id){
     req.양식파일=JSON.stringify(reqFiles);
     closeModal('reqModal');await api('req_save',{req});
   }catch(e){toast('실패: '+e.message)}
+}
+/* ============ 부서 일정 ============ */
+const EV_TYPES={'행사':'#7b5cc4','마감':'#d64545','보고·회의':'#1f5fbf','공지':'#6b7280','자료제출':'#e67e22'};
+const WD=['일','월','화','수','목','금','토'];
+let evFilter='전체',evShowPast=false;
+function pd(s){const m=String(s||'').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null}
+function today0(){const t=new Date();t.setHours(0,0,0,0);return t}
+function fmtD(d){return d?`${d.getMonth()+1}.${d.getDate()}.(${WD[d.getDay()]})`:''}
+function evList(){
+  const r=getRole();if(!r)return [];
+  const evs=(DB.일정||[]).filter(e=>e.부서===r.부서&&e.상태!=='삭제').map(e=>Object.assign({},e,{_s:pd(e.시작일),_e:pd(e.종료일)||pd(e.시작일)}));
+  const reqs=(DB.자료요청||[]).filter(q=>q.부서===r.부서&&q.상태==='진행'&&pd(q.마감일)).map(q=>({ID:'REQ_'+q.ID,구분:'자료제출',제목:q.제목,_s:pd(q.마감일),_e:pd(q.마감일),내용:q.요청부서?q.요청부서+' 요청':'',_req:1}));
+  return evs.concat(reqs).filter(e=>e._s).sort((a,b)=>a._s-b._s||String(a.시간||'').localeCompare(String(b.시간||'')));
+}
+function weekCount(){const t=today0(),w=new Date(t);w.setDate(t.getDate()+6);return evList().filter(e=>e._e>=t&&e._s<=w).length}
+function updateEvBadge(){const el=document.getElementById('badgeD');if(!el)return;const n=getRole()&&DB?weekCount():0;el.textContent=n;el.style.display=n?'inline-block':'none';el.parentNode.title='부서 일정'+(n?' · 이번 주 '+n+'건':'')}
+function renderEvents(){
+  updateEvBadge();const box=document.getElementById('evBody');if(!box)return;const r=getRole();
+  if(!r){box.innerHTML='<div class="empty">사용자를 선택해 주세요. <button class="p" onclick="openRole()">사용자 선택</button></div>';return}
+  const t=today0(),w=new Date(t);w.setDate(t.getDate()+6);
+  const all=evList().filter(e=>evFilter==='전체'||e.구분===evFilter);
+  const past=all.filter(e=>e._e<t).reverse(),now=all.filter(e=>e._e>=t&&e._s<=t),week=all.filter(e=>e._s>t&&e._s<=w),later=all.filter(e=>e._s>w);
+  let h=`<div class="cbar"><span class="who">👤 ${esc(roleLabel(r))}</span><button class="s" onclick="openRole()">사용자 변경</button>
+    <span class="seg">${['전체',...Object.keys(EV_TYPES)].map(f=>`<button class="chip ${f===evFilter?'on':''}" onclick="evFilter='${f}';renderEvents()">${f}</button>`).join('')}</span>
+    <button class="p" style="margin-left:auto" onclick="openEv()">+ 일정 등록</button></div>`;
+  const sec=(title,list,cls='')=>list.length?`<h2 class="evh ${cls}">${title} <span>${list.length}</span></h2>`+list.map(e=>evCard(e,r,t)).join(''):'';
+  h+=sec('📌 오늘',now,'today')+sec('이번 주',week)+sec('다가오는 일정',later);
+  if(!now.length&&!week.length&&!later.length)h+='<div class="empty">예정된 일정이 없습니다.</div>';
+  if(past.length)h+=`<button class="s" style="margin-top:14px" onclick="evShowPast=!evShowPast;renderEvents()">${evShowPast?'▲ 지난 일정 접기':'▼ 지난 일정 '+past.length+'건 보기'}</button>`+(evShowPast?`<div class="past">${past.map(e=>evCard(e,r,t)).join('')}</div>`:'');
+  box.innerHTML=h;
+}
+function evCard(e,r,t){
+  const c=EV_TYPES[e.구분]||'#888';const n=Math.round((e._s-t)/864e5);
+  const dd=e._e<t?'종료':(e._s<=t?(e._e>t?'진행 중':'오늘'):('D-'+n));
+  const range=fmtD(e._s)+(e._e&&+e._e!==+e._s?' ~ '+fmtD(e._e):'');
+  const can=!e._req&&(r.역할==='간사'||e.등록자===roleLabel(r));
+  const fs=(()=>{try{return JSON.parse(e.첨부파일||'[]')}catch(x){return []}})();
+  return `<div class="card ev ${e._e<t?'done':''}" style="--dc:${c}"><div class="evl"><div class="evd">${esc(range)}</div><div class="evdd ${dd==='오늘'||dd==='진행 중'?'hot':(n<=3&&n>0?'warm':'')}">${dd}</div></div>
+   <div class="evm"><div class="top"><span class="dtag" style="--dc:${c}">${esc(e.구분)}</span><span class="name">${esc(e.제목)}</span>
+    ${can?`<span style="margin-left:auto;display:flex;gap:6px"><button class="s" onclick="openEv('${e.ID}')">수정</button><button class="s" onclick="if(confirm('이 일정을 삭제할까요?'))act('ev_del',{id:'${e.ID}'})">삭제</button></span>`:''}
+    ${e._req?`<span style="margin-left:auto"><button class="s" onclick="document.querySelector('#side .tab[data-tab=C]').click()">자료 취합 보기 →</button></span>`:''}</div>
+    <div class="evinfo">${e.시간?`<span>🕘 ${esc(e.시간)}</span>`:''}${e.장소?`<span>📍 ${esc(e.장소)}</span>`:''}${e.대상?`<span>👥 ${esc(e.대상)}</span>`:''}</div>
+    ${e.내용?`<div class="evtx">${esc(e.내용)}</div>`:''}
+    ${fs.length?`<div class="files">${fs.map(f=>`<button class="s" onclick="dl('${esc(f.id)}','${esc(f.name)}')">⬇ ${esc(f.name)}</button>`).join('')}</div>`:''}
+    ${e.등록자?`<div style="font-size:12px;color:var(--sub);margin-top:6px">등록 ${esc(e.등록자)}${e.등록일?' · '+esc(e.등록일):''}</div>`:''}</div></div>`;
+}
+let evFiles=[];
+function openEv(id){
+  const r=getRole();if(!r){openRole();return}const e=id?(DB.일정||[]).find(x=>x.ID===id):{};
+  const tg=['부서 전체',...teamsOf(r.부서)];
+  $('#evBox').innerHTML=`<h3 style="margin-top:0">${id?'일정 수정':'일정 등록'}</h3>
+  <div class="fl">구분<span>${['행사','마감','보고·회의','공지'].map(k=>`<label><input type="radio" name="eType" value="${k}" ${(e.구분||'행사')===k?'checked':''}> ${k}</label>`).join('')}</span></div>
+  <label class="fl">제목 *<input id="eTitle" value="${esc(e.제목||'')}" placeholder="예: 2027 신년 업무보고"></label>
+  <div style="display:flex;gap:10px"><label class="fl" style="flex:1">시작일 *<input id="eS" type="date" value="${esc(e.시작일||'')}"></label><label class="fl" style="flex:1">종료일 (기간일 때)<input id="eE" type="date" value="${esc(e.종료일||'')}"></label></div>
+  <div style="display:flex;gap:10px"><label class="fl" style="flex:1">시간<input id="eT" value="${esc(e.시간||'')}" placeholder="예: 14:00 / 오전"></label><label class="fl" style="flex:2">장소<input id="eP" value="${esc(e.장소||'')}" placeholder="예: 4층 대회의실"></label></div>
+  <label class="fl">대상<select id="eG">${tg.map(x=>`<option ${x===(e.대상||'부서 전체')?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+  <label class="fl">내용<textarea id="eM" rows="3">${esc(e.내용||'')}</textarea></label>
+  <div class="fl">첨부 (선택, 파일당 10MB 이하)<span id="eFiles"></span><input type="file" id="eUp" multiple style="margin-top:6px"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="s" onclick="closeModal('evModal')">닫기</button><button class="p" onclick="saveEv('${id||''}')">저장</button></div>`;
+  try{evFiles=JSON.parse(e.첨부파일||'[]')}catch(x){evFiles=[]}drawEvFiles();
+  $('#evModal').classList.add('on');setTimeout(()=>$('#eTitle').focus(),50);
+}
+function drawEvFiles(){$('#eFiles').innerHTML=evFiles.map((f,k)=>`<span class="tag">📎 ${esc(f.name)} <a href="#" onclick="evFiles.splice(${k},1);drawEvFiles();return false" style="color:var(--bad);text-decoration:none">✕</a></span>`).join('')||'<span style="color:var(--sub)">첨부된 파일이 없습니다.</span>'}
+async function saveEv(id){
+  const r=getRole();const s=$('#eS').value,e=$('#eE').value;
+  const ev={ID:id||('E'+Date.now()),부서:r.부서,구분:document.querySelector('input[name=eType]:checked').value,제목:$('#eTitle').value.trim(),시작일:s,종료일:e&&e!==s?e:'',시간:$('#eT').value.trim(),장소:$('#eP').value.trim(),대상:$('#eG').value,내용:$('#eM').value.trim(),등록자:roleLabel(r)};
+  if(!ev.제목||!ev.시작일){toast('제목과 시작일을 입력해 주세요');return}
+  if(ev.종료일&&ev.종료일<ev.시작일){toast('종료일이 시작일보다 빠릅니다');return}
+  const ups=[...$('#eUp').files];if(ups.some(f=>f.size>10*1024*1024)){toast('10MB가 넘는 파일이 있습니다');return}
+  try{for(const f of ups){toast(`파일 올리는 중… ${f.name}`);evFiles.push(await api('upload',{name:f.name,mime:f.type,data:await toB64(f)},true))}
+    ev.첨부파일=JSON.stringify(evFiles);if(!id){ev.등록일=nowStr();ev.상태='정상'}
+    closeModal('evModal');act('ev_save',{ev});
+  }catch(x){toast('실패: '+x.message)}
 }
 
 if(SHEET_URL)document.getElementById('editBtn').style.display='';
